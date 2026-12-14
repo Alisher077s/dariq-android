@@ -1,0 +1,67 @@
+# DariQ 💊
+
+**Medicine Guide & Smart Reminder**
+
+Your medicine. Your schedule. Your care.
+
+DariQ is an Android application designed to help users find medicine information, manage medication schedules, and receive timely reminders.
+
+## Project Goal
+
+Build an offline-first medicine guide and medication reminder application with OpenFDA integration and cloud synchronization.
+
+## Features
+
+- Medicine search using OpenFDA API
+- Medicine information and details
+- Personal medicine library
+- Medication schedules
+- Multiple reminders per day
+- Medication intake history
+- Local offline storage
+- Cloud synchronization
+- User authentication
+- Kazakh, Russian and English interface
+
+## Tech Stack
+
+### Android
+- Kotlin
+- Jetpack Compose
+- Material 3
+- MVVM
+- Clean Architecture
+- Room Database
+- Retrofit
+- Coroutines and Flow
+- Hilt
+- WorkManager
+- AlarmManager
+
+### Backend
+- Python
+- FastAPI
+- PostgreSQL
+- JWT Authentication
+
+## Team
+
+Group 2 — Astana International University
+
+| Member | Responsibility |
+|---|---|
+| Alisher Sembek | Android architecture and integration |
+| Sayan | OpenFDA integration |
+| Sayat | Database and medication reminders |
+| Omar | UI/UX and Compose screens |
+
+## Data Sources
+
+- [OpenFDA Drug Label API](https://open.fda.gov/apis/drug/label/)
+- [OpenFDA NDC API](https://open.fda.gov/apis/drug/ndc/)
+
+## Disclaimer
+
+DariQ is an educational project and is not a substitute for professional medical advice.
+
+Medicine information is provided for reference. Users should follow the instructions of their healthcare professionals.
