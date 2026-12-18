@@ -123,6 +123,8 @@ private val labels = mapOf(
     "Сохранить изменения" to R.string.profile_037,
     "Отметки за 7 дней" to R.string.profile_038,
     "Количество записей о приёме" to R.string.profile_039,
+    "Загрузка…" to R.string.design_loading,
+    "Обложка материала" to R.string.design_cover,
 )
 
 @Composable
