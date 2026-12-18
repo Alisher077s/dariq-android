@@ -62,7 +62,8 @@ fun JournalScreen(vm: JournalViewModel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(if (sync.failed) tr("Нет обновления · показан кэш") else if (sync.updatedAt > 0)
                     stringResource(R.string.journal_updated, articleDate(sync.updatedAt)) else tr("Ещё не обновлялось"),
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = vm::refresh, enabled = !sync.loading) { Text(tr("Обновить")) }
             }
         }

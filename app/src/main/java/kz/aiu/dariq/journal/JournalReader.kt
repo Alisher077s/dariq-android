@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import kz.aiu.dariq.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -19,7 +21,7 @@ internal fun JournalReader(current: Article, updatedAt: Long, back: () -> Unit, 
         item { Text("${current.source}  ·  ${articleDate(current.publishedAt)}", color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelLarge) }
         item { Text(current.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
-        item { Text(tr(if (current.source == "Минздрав РК") "Оригинал на русском" else "Оригинал на английском"),
+        item { Text(if (current.source == "Минздрав РК") stringResource(R.string.original_kz) else tr("Оригинал на английском"),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { OutlinedButton(onClick = bookmark) {
             Text(tr(if (current.bookmarked) "Убрать из сохранённого" else "Сохранить офлайн"))

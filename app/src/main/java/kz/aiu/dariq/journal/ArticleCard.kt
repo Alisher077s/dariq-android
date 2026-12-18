@@ -21,7 +21,7 @@ internal fun ArticleCard(article: Article, featured: Boolean, updatedAt: Long, o
             Spacer(Modifier.height(10.dp))
             Text("${article.source}  ·  ${article.category}  ·  ${articleDate(article.publishedAt)}",
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-            Text(article.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            Text(displayHeadline(article.title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                 maxLines = 3, overflow = TextOverflow.Ellipsis)
             TextButton(onClick = bookmark) { Text(tr(if (article.bookmarked) "Сохранено ✓" else "Сохранить")) }
         }
@@ -32,7 +32,7 @@ internal fun ArticleCard(article: Article, featured: Boolean, updatedAt: Long, o
             Column(Modifier.weight(1f)) {
                 Text("${article.source} · ${articleDate(article.publishedAt)}", color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelSmall)
-                Text(article.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                Text(displayHeadline(article.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
                 TextButton(onClick = bookmark, contentPadding = PaddingValues(0.dp)) {
                     Text(tr(if (article.bookmarked) "Сохранено ✓" else "Сохранить"), style = MaterialTheme.typography.labelSmall)
