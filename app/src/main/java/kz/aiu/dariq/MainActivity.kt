@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.activity.SystemBarStyle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,12 +29,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kz.aiu.dariq.data.*
+import kz.aiu.dariq.design.*
 import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity() {
             this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     }
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_DariQ)
         super.onCreate(savedInstanceState)
         appearance = AppPreferences.theme(this)
         enableEdgeToEdge()
@@ -67,14 +71,25 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 else -> isSystemInDarkTheme()
             }
+            LaunchedEffect(dark) {
+                val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
             DariQTheme(darkTheme = dark) {
-                DariqApp(vm, journal, profile, notificationAllowed, onSettingsChange = { language, theme ->
-                    val languageChanged = language != AppPreferences.language(this)
-                    AppPreferences.save(this, language, theme)
-                    appearance = theme
-                    if (languageChanged) recreate()
-                }) {
-                    if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                var intro by remember { mutableStateOf(savedInstanceState == null) }
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().then(if (intro) Modifier.clearAndSetSemantics { } else Modifier)) {
+                        DariqApp(vm, journal, profile, notificationAllowed, onSettingsChange = { language, theme ->
+                            val languageChanged = language != AppPreferences.language(this@MainActivity)
+                            AppPreferences.save(this@MainActivity, language, theme)
+                            appearance = theme
+                            if (languageChanged) recreate()
+                        }) {
+                            if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                    if (intro) DariqLaunchOverlay { intro = false }
                 }
             }
         }
@@ -119,15 +134,19 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
-                    NavigationBarItem(selected = tab == i && selected == null && !settingsOpen && !profileOpen,
-                        onClick = {
-                            if (i >= 2 && profileState.user == null) profileOpen = true
-                            else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false }
-                        },
-                        icon = { NavigationIcon(i) },
-                        label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
+            Column {
+                DariqFooter()
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
+                        val active = tab == i && selected == null && !settingsOpen && !profileOpen
+                        NavigationBarItem(selected = active,
+                            onClick = {
+                                if (i >= 2 && profileState.user == null) profileOpen = true
+                                else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false }
+                            },
+                            icon = { NavigationIcon(i, active) },
+                            label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
+                    }
                 }
             }
         }
@@ -135,10 +154,9 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("DariQ", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { profileOpen = true }) { Text(tr("Профиль")) }
-                TextButton(onClick = { settingsOpen = true; profileOpen = false }) { Text(tr("Настройки")) }
+                DariqBrand(Modifier.weight(1f))
+                HeaderIcon(true, tr("Профиль")) { profileOpen = true }
+                HeaderIcon(false, tr("Настройки")) { settingsOpen = true; profileOpen = false }
             }
             val route = when {
                 profileOpen -> "profile"
@@ -271,8 +289,8 @@ fun SearchPage(state: SearchState, search: (String) -> Unit, open: (Medicine) ->
             OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                 label = { Text(tr("Название или вещество")) }, singleLine = true)
         }
-        item { Button(onClick = { search(query) }, enabled = query.isNotBlank() && !state.loading,
-            modifier = Modifier.fillMaxWidth()) { Text(tr("Найти в OpenFDA")) } }
+        item { DariqActionButton(tr("Найти в OpenFDA"), { search(query) },
+            Modifier.fillMaxWidth(), enabled = query.isNotBlank() && !state.loading, loading = state.loading) }
         item { SourceNotice() }
         if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         state.message?.let { item { Text(tr(it), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
