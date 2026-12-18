@@ -14,20 +14,28 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kz.aiu.dariq.design.ambientPhase
+import kz.aiu.dariq.tr
+import kz.aiu.dariq.ui.theme.DariqColors
+import kotlin.math.PI
+import kotlin.math.sin
 
 @Composable
-fun JournalArt(category: String, modifier: Modifier = Modifier) {
+fun JournalArt(category: String, modifier: Modifier = Modifier, animated: Boolean = false) {
+    val phase = if (animated) ambientPhase() else null
+    val description = tr("Обложка материала")
     val base = when (category) {
-        "Безопасность" -> Color(0xFF16483D)
-        "Препараты" -> Color(0xFF343C65)
-        else -> Color(0xFF25515A)
+        "Безопасность" -> DariqColors.Ocean
+        "Препараты" -> DariqColors.Navy
+        else -> DariqColors.Blue
     }
     val mid = when (category) {
-        "Безопасность" -> Color(0xFF248866)
-        "Препараты" -> Color(0xFF6878AB)
-        else -> Color(0xFF398B89)
+        "Безопасность" -> DariqColors.Mint
+        "Препараты" -> DariqColors.Sky
+        else -> DariqColors.Ocean
     }
-    Canvas(modifier.clip(RoundedCornerShape(16.dp)).semantics { contentDescription = "Иллюстрация: $category" }) {
+    Canvas(modifier.clip(RoundedCornerShape(16.dp)).semantics { contentDescription = description }) {
+        val drift = sin((phase?.value ?: 0f) * (2 * PI).toFloat())
         withTransform({ scale(size.width / 400f, size.height / 180f, Offset.Zero) }) {
             drawRect(base, size = Size(400f, 180f))
             for (r in 34..190 step 22) {
@@ -35,7 +43,7 @@ fun JournalArt(category: String, modifier: Modifier = Modifier) {
             }
             if (category == "Безопасность" || category == "Препараты") {
                 fun capsule(x: Float, y: Float, angle: Float, color: Color) {
-                    rotate(angle, Offset(x, y)) {
+                    rotate(angle + 3f * drift, Offset(x, y)) {
                         drawRoundRect(Color.Black.copy(alpha = .18f), Offset(x - 21, y - 40), Size(48f, 96f),
                             androidx.compose.ui.geometry.CornerRadius(24f))
                         drawRoundRect(Color(0xFFD9E9E0), Offset(x - 24, y - 48), Size(48f, 96f),
