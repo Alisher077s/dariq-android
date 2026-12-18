@@ -1,74 +1,200 @@
-# DariQ 💊
+<p align="center">
+  <img src="docs/assets/dariq-banner.svg" alt="DariQ — Medicine Guide &amp; Smart Reminder" width="100%">
+</p>
 
-**Medicine Guide & Smart Reminder**
+<p align="center">
+  <a href="#kk">🇰🇿 Қазақша</a> ·
+  <a href="#ru">🇷🇺 Русский</a> ·
+  <a href="#en">🇬🇧 English</a> ·
+  <a href="#setup">🚀 Іске қосу / Запуск / Setup</a>
+</p>
 
-Your medicine. Your schedule. Your care.
+<p align="center">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&amp;logo=kotlin&amp;logoColor=white">
+  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-2455AC?style=flat-square">
+  <img alt="Go" src="https://img.shields.io/badge/Go-00ADD8?style=flat-square&amp;logo=go&amp;logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&amp;logo=postgresql&amp;logoColor=white">
+  <img alt="Room" src="https://img.shields.io/badge/Room-096B78?style=flat-square">
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=black">
+</p>
 
-DariQ is an Android application designed to help users find medicine information, manage medication schedules, and receive timely reminders.
+## DariQ in screenshots / DariQ скриншоттары / Скриншоты DariQ
 
-## Project Goal
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/assets/journal-light.png" alt="Guest medical journal in light theme" width="260"><br>Журнал · Жарық · Светлая · Light</td>
+    <td align="center" width="33%"><img src="docs/assets/journal-dark.png" alt="Guest medical journal in dark theme" width="260"><br>Журнал · Қараңғы · Тёмная · Dark</td>
+    <td align="center" width="33%"><img src="docs/assets/profile.png" alt="Account profile and weekly activity with synthetic data" width="260"><br>Профиль · Profile</td>
+  </tr>
+</table>
 
-Build an offline-first medicine guide and medication reminder application with OpenFDA integration and cloud synchronization.
+<sub>Эмулятордағы нақты экрандар, профиль деректері ойдан шығарылған. Реальные экраны эмулятора, данные профиля вымышлены. Real emulator screenshots, with synthetic profile data.</sub>
 
-## Features
+<a name="kk"></a>
+## 🇰🇿 Қазақша
 
-- Medicine search using OpenFDA API
-- Medicine information and details
-- Personal medicine library
-- Medication schedules
-- Multiple reminders per day
-- Medication intake history
-- Local offline storage
-- Account profiles and administrator access
-- User authentication
-- Kazakh, Russian and English interface
+**DariQ** — дәрі туралы анықтамалық пен қабылдау уақытын бақылауға арналған Android оқу жобасы. Қонақ ретінде медициналық жаңалықтарды оқып, дәрілерді іздеуге болады. Жеке кесте мен қабылдау тарихы аккаунтқа байланысты сақталады.
 
-## Tech Stack
+### Негізгі мүмкіндіктер
 
-### Android
-- Kotlin
-- Jetpack Compose
-- Material 3
-- MVVM
-- Clean Architecture
-- Room Database
-- Retrofit
-- Coroutines and Flow
-- WorkManager
+- OpenFDA арқылы дәріні сауда немесе жалпы атауы бойынша іздеу, қолжетімді сипаттамалар мен ескертулерді көру.
+- Дәрілерді жеке кітапханаға сақтау, күнделікті қабылдау кестесін құру, өзгерту, уақытша өшіру немесе жою.
+- Жергілікті еске салғыштардан «Қабылданды» немесе «Өткізілді» әрекетін таңдап, тарихты қарау.
+- Журналда Қазақстан Республикасы Денсаулық сақтау министрлігі мен FDA материалдарын оқу, бетбелгі қою және сақталған материалдарды офлайн қарау.
+- Тіркелу, кіру, профильді өңдеу. Келісім берілгенде ғана медициналық мәліметтерді профильге қосу. Әкімшіге пайдаланушыларды қарау және рұқсат етілген деректерді өңдеу қолжетімді.
+- Қазақша, орысша және ағылшынша интерфейс, ашық және қараңғы тақырыптар.
 
-### Backend
-- Go HTTP API
-- PostgreSQL
-- Opaque bearer sessions
+### Құрылымы мен шектеулері
 
-See [backend setup and API documentation](backend/README.md). Local schedules remain on the device.
+Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және WorkManager қолданылады. Go API мен PostgreSQL аккаунттар мен профильдерге қызмет көрсетеді. Дәрілер кестесі мен қабылдау тарихы әзірге құрылғыда сақталады және сервермен автоматты түрде синхрондалмайды. Android фондық тапсырмаларды кешіктіруі мүмкін. OpenFDA — АҚШ дереккөзі, Қазақстанның ресми дәрілер тізілімі емес.
 
-## Run and design
+[Іске қосу](#setup) · [Android Studio нұсқаулығы](docs/android-studio.md) · [Backend](backend/README.md) · [Команда жоспары](docs/team-plan/README.md)
 
-- [Android Studio setup](docs/android-studio.md)
-- [Go API and PostgreSQL setup](backend/README.md)
-- [Visual system and design references](docs/design-system.md)
+<a name="ru"></a>
+## 🇷🇺 Русский
 
-Android Studio runs the Android app. Start the Go API and PostgreSQL separately to use account features.
+**DariQ** — учебное Android-приложение для поиска информации о лекарствах и отслеживания приёма. Гость может читать медицинский журнал и искать препараты. Личные расписания и история хранятся отдельно для каждого аккаунта.
 
-## Team
+### Возможности
 
-Group 2 — Astana International University
+- Поиск по торговому или общему названию через OpenFDA, просмотр доступных сведений и предупреждений.
+- Личная библиотека препаратов, создание, изменение, отключение и удаление ежедневных расписаний.
+- Локальные напоминания с действиями «Принято» и «Пропущено», история отметок.
+- Журнал материалов Минздрава Казахстана и FDA, закладки и чтение сохранённых материалов без сети.
+- Регистрация, вход и редактор профиля. Медицинские сведения добавляются с согласия пользователя. Администратор может просматривать пользователей и изменять разрешённые поля.
+- Русский, казахский и английский интерфейс, светлая и тёмная темы.
 
-| Member | Responsibility |
+### Архитектура и ограничения
+
+Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и WorkManager. Go API и PostgreSQL обслуживают аккаунты и профили. Расписания и история пока остаются на устройстве, автоматической синхронизации с сервером нет. Android может задерживать фоновые задачи. OpenFDA содержит американские данные и не заменяет официальный каталог Казахстана.
+
+[Запуск](#setup) · [Android Studio](docs/android-studio.md) · [Backend](backend/README.md) · [План команды](docs/team-plan/README.md)
+
+<a name="en"></a>
+## 🇬🇧 English
+
+**DariQ** is an educational Android app for looking up medicine information and tracking medication intake. Guests can read the medical journal and search for medicines. Personal schedules and intake history are stored separately for each account.
+
+### Features
+
+- Search OpenFDA by brand or generic name and view available label information and warnings.
+- Save medicines to a personal library and create, edit, disable or delete daily schedules.
+- Receive local reminders, mark doses as taken or skipped, and review recorded actions.
+- Read journal articles from Kazakhstan’s Ministry of Health and the FDA, bookmark them, and access cached content offline.
+- Register, sign in and edit a profile. Health information requires consent. Administrators can view users and edit permitted fields.
+- Kazakh, Russian and English interfaces with light and dark themes.
+
+### Architecture and limitations
+
+The Android app uses Kotlin, Compose, Room, Retrofit, Coroutines/Flow and WorkManager. The Go API and PostgreSQL serve accounts and profiles. Schedules and intake history currently stay on the device without automatic server synchronization. Android may delay background work. OpenFDA is a US data source and does not replace Kazakhstan’s official medicine catalog.
+
+[Setup](#setup) · [Android Studio](docs/android-studio.md) · [Backend](backend/README.md) · [Team plan](docs/team-plan/README.md)
+
+<a name="setup"></a>
+## 🚀 Іске қосу / Запуск / Setup
+
+### 1. Android
+
+Қажет / Требуется / Requirements — Android Studio, Android SDK 37, JDK compatible with the Gradle wrapper.
+
+Қазақша: JDK нұсқасы Gradle wrapper нұсқасымен үйлесуі керек.
+
+Русский: JDK должен быть совместим с версией Gradle из wrapper.
+
+```bash
+git clone https://github.com/Alisher077s/dariq-android.git
+cd dariq-android
+./gradlew :app:assembleDebug :app:testDebugUnitTest
+```
+
+Қазақша: Android Studio ішінде жоба түбірін ашыңыз, Gradle синхрондауын күтіңіз, `app` конфигурациясын таңдап, эмуляторда немесе құрылғыда іске қосыңыз.
+
+Русский: откройте корень проекта в Android Studio, дождитесь синхронизации Gradle, выберите `app` и запустите на эмуляторе или устройстве.
+
+English: open the repository root in Android Studio, sync Gradle, select `app` and run on an emulator or device.
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
+### 2. Go + PostgreSQL
+
+Профиль үшін серверді бөлек іске қосыңыз. Для профилей запустите сервер отдельно. Start the backend separately for account features. Нұсқаулық / Инструкция / Instructions — [backend/README.md](backend/README.md).
+
+Қазақша: төмендегі пәрмендерді жоба түбірінде орындаңыз. Docker Compose, Go 1.24+ және OpenSSL қажет.
+
+Русский: выполните команды из корня проекта. Нужны Docker Compose, Go 1.24+ и OpenSSL.
+
+English: run these commands from the repository root with Docker Compose, Go 1.24+ and OpenSSL installed.
+
+Қазақша: жаңа дерекқор үшін кілтті бір рет жасаңыз. Бар дерекқор үшін бұрынғы құпия кілт пен құпиясөзді қолданыңыз.
+
+Русский: создайте ключ один раз для новой базы. Для существующей базы используйте прежние секретный ключ и пароль.
+
+English: generate the key once for a new database. Reuse the original key and password with an existing database.
+
+```bash
+export DARIQ_DB_PASSWORD="$(openssl rand -hex 24)"
+export DARIQ_PROFILE_KEY="$(openssl rand -base64 32)"
+export DATABASE_URL="postgres://dariq:${DARIQ_DB_PASSWORD}@127.0.0.1:5432/dariq?sslmode=disable"
+docker compose -f backend/compose.yml up -d --wait
+cd backend
+go run ./cmd/migrate
+go run ./cmd/api
+```
+
+Профиль кілтін қауіпсіз сақтаңыз. Сохраняйте ключ профилей в безопасном месте. Keep the profile key secure and stable when reusing the database. Эмулятордың debug нұсқасы `http://10.0.2.2:8080` мекенжайына қосылады. Нақты құрылғы мен release нұсқасын баптау — [нұсқаулықта](docs/android-studio.md).
+
+Debug-эмулятор подключается к `http://10.0.2.2:8080`. Настройка устройства и release-сборки описана в [инструкции](docs/android-studio.md).
+
+The debug emulator connects to `http://10.0.2.2:8080`. See [Android Studio setup](docs/android-studio.md) for physical devices and release builds.
+
+### 3. Tests / Тесттер / Тесты
+
+```bash
+# Repository root
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+# Requires a running Android device or emulator
+./gradlew :app:connectedDebugAndroidTest
+# Go tests
+cd backend
+go test -race ./...
+```
+
+Қазақша: PostgreSQL интеграциялық тесттері үшін уақытша дерекқорға бағытталған DARIQ_TEST_DATABASE_URL қажет.
+
+Русский: для интеграционных тестов PostgreSQL задайте DARIQ_TEST_DATABASE_URL для временной тестовой базы.
+
+English: PostgreSQL integration tests need `DARIQ_TEST_DATABASE_URL` pointing to a disposable test database. See [backend tests](backend/README.md#tests).
+
+## 📁 Project map / Жоба құрылымы / Структура
+
+| Path / Жол / Путь | Description / Сипаттама / Описание |
 |---|---|
-| Alisher Sembek | Android architecture and integration |
-| Sayan | OpenFDA integration |
-| Sayat | Database and medication reminders |
-| Omar | UI/UX and Compose screens |
+| [app/](app/) | Android қолданбасы · Android-приложение · Android app, Compose, Room, reminders |
+| [backend/](backend/) | Go API, PostgreSQL migrations, server tests |
+| [docs/](docs/) | Архитектура, баптау, дизайн · Архитектура, запуск, дизайн · Architecture, setup, design |
+| [docs/team-plan/](docs/team-plan/) | Міндеттер, API, промпттар · Задачи, API, промпты · Tasks, API, prompts |
 
-## Data Sources
+## 👥 Group 2 · Astana International University
 
-- [OpenFDA Drug Label API](https://open.fda.gov/apis/drug/label/)
-- [OpenFDA NDC API](https://open.fda.gov/apis/drug/ndc/)
+| Member / Қатысушы / Участник | Responsibility / Міндет / Ответственность |
+|---|---|
+| Alisher Sembek | Архитектура, профильдер, интеграция · Архитектура, профили, интеграция · Architecture, profiles, integration |
+| Sayan | Go, PostgreSQL, синхрондау · синхронизация · synchronization |
+| Sayat | Room, кестелер, еске салғыштар · расписания, напоминания · schedules, reminders |
+| Omar | Compose, дизайн, қолжетімділік · доступность · accessibility |
 
-## Disclaimer
+## 📚 Sources / Дереккөздер / Источники
 
-DariQ is an educational project and is not a substitute for professional medical advice.
+- [OpenFDA Drug Label API](https://open.fda.gov/apis/drug/label/) · [NDC documentation](https://open.fda.gov/apis/drug/ndc/)
+- [Қазақстан Республикасы Денсаулық сақтау министрлігі / Минздрав РК / Kazakhstan Ministry of Health](https://www.gov.kz/memleket/entities/dsm?lang=ru)
+- [FDA news feeds and MedWatch](https://www.fda.gov/about-fda/contact-fda/subscribe-podcasts-and-news-feeds)
+- [Journal details and caching / Журнал туралы / О журнале](docs/JOURNAL.md)
+- [Design system / Дизайн жүйесі / Дизайн-система](docs/design-system.md)
 
-Medicine information is provided for reference. Users should follow the instructions of their healthcare professionals.
+## ⚕️ Medical information / Медициналық ақпарат / Медицинская информация
+
+DariQ is an educational project. Information is for reference and does not replace advice from a qualified healthcare professional. The app does not diagnose or prescribe treatment. Use synthetic data for demonstrations. Review privacy and security before collecting real health information.
+
+DariQ — оқу жобасы. Ақпарат анықтамалық сипатта және медицина маманының кеңесін алмастырмайды. Қолданба диагноз қоймайды және ем тағайындамайды. Көрсету үшін ойдан шығарылған деректерді пайдаланыңыз.
+
+DariQ — учебный проект. Информация носит справочный характер и не заменяет консультацию специалиста. Приложение не ставит диагнозы и не назначает лечение. Для демонстрации используйте вымышленные данные.

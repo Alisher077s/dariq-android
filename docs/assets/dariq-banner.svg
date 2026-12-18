@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-labelledby="title desc">
+  <title id="title">DariQ</title>
+  <desc id="desc">DariQ medical cross logo and an illustrated capsule on a blue and teal background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#15366f"/><stop offset=".55" stop-color="#2455ac"/><stop offset="1" stop-color="#096b78"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#3673c7"/><stop offset="1" stop-color="#087684"/>
+    </linearGradient>
+    <linearGradient id="capsule" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffffff"/><stop offset="1" stop-color="#b6d9ed"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1000" height="300" rx="24"/></clipPath>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".12"/></pattern>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="300" fill="url(#bg)"/>
+    <rect width="1000" height="300" fill="url(#dots)"/>
+    <g fill="none" stroke="#bcefe9" opacity=".14">
+      <circle cx="827" cy="150" r="125"/><circle cx="827" cy="150" r="158"/><circle cx="827" cy="150" r="191"/>
+      <path d="M0 268 Q220 212 455 260 T1000 243"/><path d="M0 280 Q220 224 455 272 T1000 255"/>
+    </g>
+    <g transform="translate(49 59)">
+      <rect width="94" height="94" rx="24" fill="url(#mark)" stroke="#fff" stroke-opacity=".3"/>
+      <g transform="translate(-2 -1) scale(.9)">
+        <path d="M35 31 H49 C67 31 77 41 77 54 S67 77 49 77 H35 Z" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M49 44 H57 V50 H63 V58 H57 V64 H49 V58 H43 V50 H49 Z" fill="#7fe0cc"/>
+      </g>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif" fill="#fff">
+      <text x="165" y="128" font-size="68" font-weight="700" letter-spacing="-3">DariQ</text>
+      <text x="52" y="195" font-size="26" font-weight="600">Medicine Guide &amp; Smart Reminder</text>
+      <text x="53" y="231" font-size="17" fill="#cce4f8">Your medicine. Your schedule. Your care.</text>
+    </g>
+    <g transform="translate(825 150)">
+      <circle r="92" fill="#fff" opacity=".07"/>
+      <ellipse rx="116" ry="39" transform="rotate(-24)" fill="none" stroke="#b4f0e2" stroke-width="2" opacity=".7"/>
+      <g transform="rotate(35)">
+        <rect x="-27" y="-55" width="54" height="110" rx="27" fill="#092f5b" opacity=".3" transform="translate(4 6)"/>
+        <rect x="-27" y="-55" width="54" height="110" rx="27" fill="url(#capsule)"/>
+        <path d="M-27 0 V-28 A27 27 0 0 1 27 -28 V0 Z" fill="#7fe0cc"/>
+        <path d="M-15 -27 V-39" stroke="#fff" stroke-opacity=".8" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <circle cx="-98" cy="43" r="5" fill="#80e0cc"/>
+      <circle cx="84" cy="-47" r="6" fill="#e86c60"/>
+    </g>
+  </g>
+</svg>
