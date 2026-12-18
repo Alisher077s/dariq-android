@@ -75,7 +75,9 @@ fun JournalScreen(vm: JournalViewModel) {
         }
         items(filtered.take(limit), key = { it.link }) { article ->
             val featured = article.link == filtered.firstOrNull()?.link && category != "Сохранённое"
-            ArticleCard(article, featured, sync.updatedAt, { selected = article.link }, { vm.bookmark(article) })
+            Box(Modifier.animateItem()) {
+                ArticleCard(article, featured, sync.updatedAt, { selected = article.link }, { vm.bookmark(article) })
+            }
         }
     }
 }
