@@ -1,7 +1,14 @@
+import java.net.URI
+
 plugins {
     id("com.google.devtools.ksp")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+val configuredApi = providers.gradleProperty("DARIQ_API_BASE_URL").orNull.orEmpty()
+require(configuredApi.isEmpty() || URI(configuredApi).let { it.scheme == "https" && it.host != null && it.userInfo == null }) {
+    "DARIQ_API_BASE_URL must use HTTPS"
 }
 
 android {
@@ -21,7 +28,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        }
         release {
+            buildConfigField("String", "API_BASE_URL", "\"$configuredApi\"")
             optimization {
                 enable = false
             }
@@ -33,6 +44,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
