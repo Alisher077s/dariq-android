@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.DariQ.Starting" parent="Theme.DariQ">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/dariq_splash</item>
+        <item name="android:windowSplashScreenAnimationDuration">650</item>
+    </style>
+</resources>
