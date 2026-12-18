@@ -17,11 +17,11 @@ func Database(ctx context.Context) (*pgxpool.Pool, error) {
 	}
 	db, err := pgxpool.New(ctx, url)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("invalid database configuration")
 	}
 	if err = db.Ping(ctx); err != nil {
 		db.Close()
-		return nil, err
+		return nil, fmt.Errorf("database connection failed")
 	}
 	return db, nil
 }
