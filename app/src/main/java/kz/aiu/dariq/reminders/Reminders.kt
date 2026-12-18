@@ -30,17 +30,26 @@ fun nextOccurrence(hour: Int, minute: Int, now: ZonedDateTime): Long {
 
 object Reminders {
     const val CHANNEL = "medicine_reminders"
-    fun enqueue(context: Context, schedule: Schedule) {
+    fun enqueue(context: Context, schedule: Schedule, expectedOwner: String? = null) {
         if (!schedule.enabled) return
+        val owner = DariqDatabase.activeOwner(context) ?: return
+        if (expectedOwner != null && owner != expectedOwner) return
         val at = nextOccurrence(schedule.hour, schedule.minute, ZonedDateTime.now())
         val request = OneTimeWorkRequestBuilder<ReminderWorker>()
-            .setInputData(workDataOf("schedule" to schedule.id, "at" to at))
+            .setInputData(workDataOf("schedule" to schedule.id, "at" to at, "owner" to owner))
             .setInitialDelay((at - System.currentTimeMillis()).coerceAtLeast(0), TimeUnit.MILLISECONDS)
-            .addTag("schedule-${schedule.id}").build()
-        WorkManager.getInstance(context).enqueueUniqueWork("dose-${schedule.id}-$at", ExistingWorkPolicy.KEEP, request)
+            .addTag("dariq-reminder").addTag("owner-$owner").addTag("schedule-$owner-${schedule.id}").build()
+        WorkManager.getInstance(context).enqueueUniqueWork("dose-$owner-${schedule.id}-$at", ExistingWorkPolicy.KEEP, request)
     }
-    fun cancel(context: Context, id: Long) {
-        WorkManager.getInstance(context).cancelAllWorkByTag("schedule-$id").result.get()
+    fun cancel(context: Context, id: Long, owner: String? = DariqDatabase.activeOwner(context)) {
+        if (owner == null) return
+        WorkManager.getInstance(context).cancelAllWorkByTag("schedule-$owner-$id").result.get()
+    }
+    fun cancelOwner(context: Context, owner: String) {
+        WorkManager.getInstance(context).cancelAllWorkByTag("owner-$owner")
+    }
+    fun clearVisible(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancelAll()
     }
     fun channel(context: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -54,7 +63,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         val id = inputData.getLong("schedule", -1)
         val at = inputData.getLong("at", 0)
-        val dao = DariqDatabase.get(applicationContext).dao()
+        val owner = inputData.getString("owner") ?: return Result.success()
+        if (DariqDatabase.activeOwner(applicationContext) != owner) return Result.success()
+        val dao = DariqDatabase.forOwner(applicationContext, owner).dao()
         val schedule = dao.schedule(id) ?: return Result.success()
         if (!schedule.enabled) return Result.success()
         val name = dao.medicine(schedule.medicineId)?.name ?: return Result.success()
@@ -74,7 +85,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     applicationContext, (id * 2 + offset).toInt(),
                     Intent(applicationContext, DoseActionReceiver::class.java)
                         .setAction("dose-$id-$at-$status")
-                        .putExtra("schedule", id).putExtra("at", at).putExtra("status", status),
+                        .putExtra("schedule", id).putExtra("at", at).putExtra("status", status).putExtra("owner", owner),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val notification = NotificationCompat.Builder(applicationContext, Reminders.CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -89,7 +100,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 } catch (_: SecurityException) { }
             }
         }
-        dao.schedule(id)?.let { Reminders.enqueue(applicationContext, it) }
+        dao.schedule(id)?.let { Reminders.enqueue(applicationContext, it, owner) }
         return Result.success()
     }
 }
@@ -98,12 +109,14 @@ class DoseActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getLongExtra("schedule", -1)
         val at = intent.getLongExtra("at", 0)
+        val owner = intent.getStringExtra("owner") ?: return
+        if (DariqDatabase.activeOwner(context) != owner) return
         val status = intent.getStringExtra("status") ?: return
         if (id < 0 || at <= 0 || status !in setOf("Принято", "Пропущено")) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val dao = DariqDatabase.get(context).dao()
+                val dao = DariqDatabase.forOwner(context, owner).dao()
                 if (dao.schedule(id) != null) dao.log(DoseLog(scheduleId = id, scheduledAt = at, status = status))
                 context.getSystemService(NotificationManager::class.java).cancel(id.toString(), 1)
             } finally { pending.finish() }
