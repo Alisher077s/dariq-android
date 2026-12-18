@@ -71,13 +71,13 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 else -> isSystemInDarkTheme()
             }
-            LaunchedEffect(dark) {
-                val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            var intro by remember { mutableStateOf(savedInstanceState == null) }
+            LaunchedEffect(dark, intro) {
+                val bars = if (dark || intro) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             DariQTheme(darkTheme = dark) {
-                var intro by remember { mutableStateOf(savedInstanceState == null) }
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().then(if (intro) Modifier.clearAndSetSemantics { } else Modifier)) {
                         DariqApp(vm, journal, profile, notificationAllowed, onSettingsChange = { language, theme ->
