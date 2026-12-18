@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="profile_000" formatted="false">Профиль</string>
+  <string name="profile_001" formatted="false">Проверьте введённые данные.</string>
+  <string name="profile_002" formatted="false">Проверьте email и пароль или войдите снова.</string>
+  <string name="profile_003" formatted="false">Недостаточно прав для этого действия.</string>
+  <string name="profile_004" formatted="false">Данные изменились. Обновите профиль и повторите.</string>
+  <string name="profile_005" formatted="false">Сервис временно недоступен. Повторите позже.</string>
+  <string name="profile_006" formatted="false">Не удалось связаться с сервером.</string>
+  <string name="profile_007" formatted="false">Редактировать профиль</string>
+  <string name="profile_008" formatted="false">Сегодня</string>
+  <string name="profile_009" formatted="false">Выберите препарат и подтвердите расписание, чтобы увидеть личный график.</string>
+  <string name="profile_010" formatted="false">Найти препарат</string>
+  <string name="profile_011" formatted="false">Следующий приём</string>
+  <string name="profile_012" formatted="false">Открыть график</string>
+  <string name="profile_013" formatted="false">Панель администратора</string>
+  <string name="profile_014" formatted="false">Выйти</string>
+  <string name="profile_015" formatted="false">Пользователи</string>
+  <string name="profile_016" formatted="false">Просмотр и изменения записываются в журнал аудита.</string>
+  <string name="profile_017" formatted="false">Загрузить ещё</string>
+  <string name="profile_018" formatted="false">К списку пользователей</string>
+  <string name="profile_019" formatted="false">Регистрация</string>
+  <string name="profile_020" formatted="false">Вход в DariQ</string>
+  <string name="profile_021" formatted="false">Имя</string>
+  <string name="profile_022" formatted="false">Фамилия</string>
+  <string name="profile_023" formatted="false">Пароль</string>
+  <string name="profile_024" formatted="false">Пароль должен содержать не менее 12 символов.</string>
+  <string name="profile_025" formatted="false">Создать аккаунт</string>
+  <string name="profile_026" formatted="false">Войти</string>
+  <string name="profile_027" formatted="false">Уже есть аккаунт? Войти</string>
+  <string name="profile_028" formatted="false">Нет аккаунта? Регистрация</string>
+  <string name="profile_029" formatted="false">Редактирование пользователя</string>
+  <string name="profile_030" formatted="false">Разрешаю хранить и показывать администратору ИИН и медицинские данные.</string>
+  <string name="profile_031" formatted="false">При отключении согласия эти данные будут удалены при сохранении.</string>
+  <string name="profile_032" formatted="false">ИИН (необязательно)</string>
+  <string name="profile_033" formatted="false">Препараты через запятую</string>
+  <string name="profile_034" formatted="false">Добавить из моих препаратов</string>
+  <string name="profile_035" formatted="false">Диагнозы со слов пользователя</string>
+  <string name="profile_036" formatted="false">Укажите только сведения, которыми хотите поделиться. DariQ не ставит диагнозы.</string>
+  <string name="profile_037" formatted="false">Сохранить изменения</string>
+  <string name="profile_038" formatted="false">Отметки за 7 дней</string>
+  <string name="profile_039" formatted="false">Количество записей о приёме</string>
+</resources>
