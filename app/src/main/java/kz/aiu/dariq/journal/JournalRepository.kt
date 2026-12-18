@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import org.json.JSONArray
 
 class JournalRepository(private val context: Context) {
     private val dao = JournalDatabase.get(context).journal()
@@ -20,6 +22,20 @@ class JournalRepository(private val context: Context) {
     private val prefs = context.getSharedPreferences("journal_sync", Context.MODE_PRIVATE)
     val articles = dao.articles()
     val lastUpdated: Long get() = prefs.getLong("last_success", 0)
+
+    suspend fun seed() = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (dao.articles().first().isNotEmpty()) return@withLock
+            val json = context.assets.open("journal_seed.json").bufferedReader().use { JSONArray(it.readText()) }
+            for (i in 0 until json.length()) {
+                val item = json.getJSONObject(i)
+                val link = trustedLink(item.getString("link")) ?: continue
+                val image = if (item.isNull("imageUrl")) null else trustedLink(item.getString("imageUrl"))
+                dao.store(Article(link, item.getString("title"), item.getString("summary"),
+                    item.getString("source"), item.getString("category"), item.getLong("publishedAt"), image))
+            }
+        }
+    }
 
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
         lock.withLock {

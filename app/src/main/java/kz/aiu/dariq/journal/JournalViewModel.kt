@@ -17,7 +17,10 @@ class JournalViewModel(app: Application) : AndroidViewModel(app) {
     val sync = mutableSync.asStateFlow()
     init {
         JournalUpdates.install(app)
-        if (System.currentTimeMillis() - repository.lastUpdated > TimeUnit.MINUTES.toMillis(30)) refresh()
+        viewModelScope.launch {
+            repository.seed()
+            if (System.currentTimeMillis() - repository.lastUpdated > TimeUnit.MINUTES.toMillis(30)) refresh()
+        }
     }
     fun refresh() {
         if (mutableSync.value.loading) return
