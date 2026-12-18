@@ -17,7 +17,7 @@ import kz.aiu.dariq.tr
 internal fun ArticleCard(article: Article, featured: Boolean, updatedAt: Long, open: () -> Unit, bookmark: () -> Unit) {
     if (featured) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = open)) {
-            JournalCover(article, updatedAt, Modifier.fillMaxWidth().height(185.dp))
+            JournalCover(article, updatedAt, Modifier.fillMaxWidth().height(185.dp), animated = true)
             Spacer(Modifier.height(10.dp))
             Text("${article.source}  ·  ${article.category}  ·  ${articleDate(article.publishedAt)}",
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
