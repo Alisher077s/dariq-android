@@ -14,6 +14,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.R
 import kz.aiu.dariq.tr
+import kz.aiu.dariq.design.JournalHero
+import kz.aiu.dariq.design.DariqRefreshButton
+import kz.aiu.dariq.design.LoadingCard
 
 @Composable
 fun JournalScreen(vm: JournalViewModel) {
@@ -42,13 +45,7 @@ fun JournalScreen(vm: JournalViewModel) {
     }
     LazyColumn(state = listState, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Column {
-                Text(tr("Медицинский журнал"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(tr("Новости и материалы из официальных источников"),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        item { JournalHero() }
         item {
             JournalFilterBar(filter, articles.map { it.source }.distinct().sorted()) {
                 category = it.category
@@ -64,10 +61,10 @@ fun JournalScreen(vm: JournalViewModel) {
                     stringResource(R.string.journal_updated, articleDate(sync.updatedAt)) else tr("Ещё не обновлялось"),
                     modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = vm::refresh, enabled = !sync.loading) { Text(tr("Обновить")) }
+                DariqRefreshButton(sync.loading, vm::refresh)
             }
         }
-        if (sync.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (sync.loading) item { if (filtered.isEmpty()) LoadingCard() else LinearProgressIndicator(Modifier.fillMaxWidth()) }
         if (filtered.isEmpty() && !sync.loading) item {
             Text(tr(if (category == "Сохранённое") "Сохраните материал, чтобы читать его офлайн."
                 else "Материалов пока нет. Подключитесь к сети и обновите журнал."),
