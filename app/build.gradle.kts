@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val debugApi = providers.gradleProperty("DARIQ_DEBUG_API_BASE_URL").orNull ?: "http://10.0.2.2:8080/"
+require(URI(debugApi).let { it.scheme in setOf("http", "https") && it.host != null && it.userInfo == null && it.query == null && it.fragment == null }) {
+    "DARIQ_DEBUG_API_BASE_URL must be an HTTP(S) URL without credentials"
+}
 val configuredApi = providers.gradleProperty("DARIQ_API_BASE_URL").orNull.orEmpty()
 require(configuredApi.isEmpty() || URI(configuredApi).let { it.scheme == "https" && it.host != null && it.userInfo == null }) {
     "DARIQ_API_BASE_URL must use HTTPS"
@@ -29,7 +33,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$debugApi\"")
         }
         release {
             buildConfigField("String", "API_BASE_URL", "\"$configuredApi\"")
