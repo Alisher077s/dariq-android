@@ -1,29 +1,53 @@
 package kz.aiu.dariq
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import kz.aiu.dariq.data.*
+import kz.aiu.dariq.reminders.Reminders
 import kz.aiu.dariq.ui.theme.DariQTheme
+import java.text.DateFormat
+import java.util.Date
 
 class MainActivity : ComponentActivity() {
+    private val vm: DariqViewModel by viewModels()
+    private var notificationAllowed by mutableStateOf(false)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { notificationAllowed = it }
+    override fun onResume() {
+        super.onResume()
+        notificationAllowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
+            this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Reminders.channel(this)
         setContent {
             DariQTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                DariqApp(vm, notificationAllowed) {
+                    if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
         }
@@ -31,17 +55,204 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
+fun DariqApp(vm: DariqViewModel, allowed: Boolean, requestPermission: () -> Unit) {
+    val search by vm.search.collectAsState()
+    val stored by vm.medicines.collectAsState(initial = emptyList())
+    val saved by vm.saved.collectAsState(initial = emptyList())
+    val schedules by vm.schedules.collectAsState(initial = emptyList())
+    val logs by vm.logs.collectAsState(initial = emptyList())
+    val feedback by vm.feedback.collectAsState()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var formMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var formOpen by rememberSaveable { mutableStateOf(false) }
+    var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val allMedicines = (stored + search.results).distinctBy { it.id }
+    val selected = allMedicines.find { it.id == selectedId }
+    val formMedicine = allMedicines.find { it.id == formMedicineId }
+    val editing = schedules.find { it.schedule.id == editingId }?.schedule
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(feedback) {
+        feedback?.let { snackbar.showSnackbar(it); vm.clearFeedback() }
+    }
+    androidx.activity.compose.BackHandler(selected != null) { selectedId = null }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            NavigationBar {
+                listOf("Поиск", "Мои препараты", "Расписание", "История").forEachIndexed { i, title ->
+                    NavigationBarItem(selected = tab == i && selected == null,
+                        onClick = { tab = i; selectedId = null },
+                        icon = { Text(listOf("⌕", "▤", "◷", "≡")[i]) },
+                        label = { Text(title, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
+                }
+            }
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF29223E), Color(0xFF16463F))))
+                .padding(horizontal = 20.dp, vertical = 16.dp)) {
+                Text("DariQ", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Справочник и приём лекарств", color = Color(0xFFCEE8DF), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (selected != null) {
+                key(selected.id) {
+                    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item { TextButton(onClick = { selectedId = null }) { Text("← Назад") } }
+                        item { Text(selected.name, style = MaterialTheme.typography.headlineMedium) }
+                        item { SourceNotice() }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
+                                    Text(if (saved.any { it.id == selected.id }) "Убрать" else "Сохранить")
+                                }
+                                OutlinedButton(onClick = {
+                                    formMedicineId = selected.id; editingId = null; formOpen = true
+                                }) { Text("Расписание") }
+                            }
+                        }
+                        listOf("Название вещества" to selected.generic, "Производитель" to selected.manufacturer,
+                            "Действующие вещества" to selected.ingredients, "Показания" to selected.indications,
+                            "Предупреждения" to selected.warnings, "Противопоказания" to selected.contraindications
+                        ).forEach { (title, value) ->
+                            item {
+                                Column {
+                                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(value.ifBlank { "Нет данных в источнике" }, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else when (tab) {
+                0 -> SearchPage(search, { vm.search(it) }, { selectedId = it.id })
+                1 -> MedicineList(saved, "Сохранённых препаратов пока нет", { selectedId = it.id })
+                2 -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item { Text("График приёма", style = MaterialTheme.typography.headlineSmall) }
+                    if (!allowed) item {
+                        Column {
+                            Text("Для напоминаний разрешите уведомления.")
+                            TextButton(onClick = requestPermission) { Text("Разрешить уведомления") }
+                        }
+                    }
+                    item { Text("Напоминания могут задерживаться из-за ограничений Android.", style = MaterialTheme.typography.bodySmall) }
+                    if (schedules.isEmpty()) item { Text("Откройте препарат в поиске и добавьте расписание.") }
+                    items(schedules, key = { it.schedule.id }) { row ->
+                        val s = row.schedule
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(row.medicineName, style = MaterialTheme.typography.titleLarge)
+                                Text("%02d:%02d · %s".format(s.hour, s.minute, s.dosage))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Switch(checked = s.enabled, onCheckedChange = { vm.toggle(s) })
+                                    Text(if (s.enabled) "Ежедневно" else "Отключено", Modifier.padding(start = 8.dp))
+                                }
+                                Row {
+                                    TextButton(onClick = { formMedicineId = s.medicineId; editingId = s.id; formOpen = true }) { Text("Изменить") }
+                                    TextButton(onClick = { deleteId = s.id }) { Text("Удалить") }
+                                }
+                            }
+                        }
+                    }
+                }
+                3 -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item { Text("История приёма", style = MaterialTheme.typography.headlineSmall) }
+                    if (logs.isEmpty()) item { Text("Отмеченные приёмы появятся здесь.") }
+                    items(logs, key = { it.id }) { log ->
+                        val name = schedules.find { it.schedule.id == log.scheduleId }?.medicineName ?: "Препарат"
+                        Card { Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(name, style = MaterialTheme.typography.titleMedium)
+                            Text(DateFormat.getDateTimeInstance().format(Date(log.scheduledAt)))
+                            Text(log.status, color = MaterialTheme.colorScheme.primary)
+                        } }
+                    }
+                }
+            }
+        }
+    }
+    if (formOpen && formMedicine != null) {
+        ScheduleDialog(formMedicine, editing, { formOpen = false }) { dosage, hour, minute ->
+            vm.saveSchedule(formMedicine, dosage, hour, minute, editing)
+            formOpen = false
+        }
+    }
+    deleteId?.let { id ->
+        AlertDialog(onDismissRequest = { deleteId = null }, title = { Text("Удалить расписание?") },
+            text = { Text("Связанная история приёма также будет удалена.") },
+            confirmButton = { TextButton(onClick = {
+                schedules.find { it.schedule.id == id }?.let { vm.delete(it.schedule) }; deleteId = null
+            }) { Text("Удалить") } },
+            dismissButton = { TextButton(onClick = { deleteId = null }) { Text("Отмена") } })
+    }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
-    DariQTheme {
-        Greeting("Android")
+fun SourceNotice() {
+    Text("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun SearchPage(state: SearchState, search: (String) -> Unit, open: (Medicine) -> Unit) {
+    var query by rememberSaveable { mutableStateOf(state.query) }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("Поиск препарата", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
+        item {
+            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Название или вещество") }, singleLine = true)
+        }
+        item { Button(onClick = { search(query) }, enabled = query.isNotBlank() && !state.loading,
+            modifier = Modifier.fillMaxWidth()) { Text("Найти в OpenFDA") } }
+        item { SourceNotice() }
+        if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        state.message?.let { item { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        items(state.results, key = { it.id }) { MedicineCard(it, open) }
     }
+}
+
+@Composable
+fun MedicineList(medicines: List<Medicine>, empty: String, open: (Medicine) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("Мои препараты", style = MaterialTheme.typography.headlineSmall) }
+        if (medicines.isEmpty()) item { Text(empty) }
+        items(medicines, key = { it.id }) { MedicineCard(it, open) }
+    }
+}
+
+@Composable
+fun MedicineCard(medicine: Medicine, open: (Medicine) -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable { open(medicine) }, shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(medicine.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            if (medicine.generic.isNotBlank()) Text(medicine.generic, style = MaterialTheme.typography.bodyMedium)
+            if (medicine.manufacturer.isNotBlank()) Text(medicine.manufacturer, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+fun ScheduleDialog(medicine: Medicine, existing: Schedule?, dismiss: () -> Unit, save: (String, Int, Int) -> Unit) {
+    var dosage by remember { mutableStateOf(existing?.dosage.orEmpty()) }
+    var hour by remember { mutableStateOf((existing?.hour ?: 9).toString().padStart(2, '0')) }
+    var minute by remember { mutableStateOf((existing?.minute ?: 0).toString().padStart(2, '0')) }
+    val h = hour.toIntOrNull()
+    val m = minute.toIntOrNull()
+    AlertDialog(onDismissRequest = dismiss, title = { Text("Расписание") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(medicine.name)
+                Text("Введите назначенную специалистом схему. Повтор каждый день.")
+                OutlinedTextField(dosage, { dosage = it }, label = { Text("Дозировка по назначению") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(hour, { if (it.length <= 2 && it.all(Char::isDigit)) hour = it },
+                        Modifier.weight(1f), label = { Text("Часы") }, singleLine = true)
+                    OutlinedTextField(minute, { if (it.length <= 2 && it.all(Char::isDigit)) minute = it },
+                        Modifier.weight(1f), label = { Text("Минуты") }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = dosage.isNotBlank() && h != null && h in 0..23 && m != null && m in 0..59,
+            onClick = { save(dosage, h!!, m!!) }) { Text("Сохранить") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Отмена") } })
 }
