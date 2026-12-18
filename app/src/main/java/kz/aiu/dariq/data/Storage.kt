@@ -80,10 +80,29 @@ interface DariqDao {
 abstract class DariqDatabase : RoomDatabase() {
     abstract fun dao(): DariqDao
     companion object {
-        @Volatile private var instance: DariqDatabase? = null
-        fun get(context: Context): DariqDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, DariqDatabase::class.java, "dariq.db")
-                .build().also { instance = it }
+        private val instances = mutableMapOf<String, DariqDatabase>()
+        private val ownerPattern = Regex("[0-9a-f]{32}")
+        private fun preferences(context: Context) =
+            context.getSharedPreferences("local_account", Context.MODE_PRIVATE)
+
+        fun activeOwner(context: Context): String? =
+            preferences(context).getString("owner", null)?.takeIf(ownerPattern::matches)
+
+        /** Only call with an authenticated server user ID. */
+        fun activate(context: Context, owner: String?) {
+            require(owner == null || ownerPattern.matches(owner))
+            preferences(context).edit().putString("owner", owner).commit()
+        }
+
+        fun get(context: Context): DariqDatabase = forOwner(context, activeOwner(context))
+
+        @Synchronized
+        fun forOwner(context: Context, owner: String?): DariqDatabase {
+            require(owner == null || ownerPattern.matches(owner))
+            val name = if (owner == null) "dariq_guest.db" else "dariq_${owner}.db"
+            return instances.getOrPut(name) {
+                Room.databaseBuilder(context.applicationContext, DariqDatabase::class.java, name).build()
+            }
         }
     }
 }
