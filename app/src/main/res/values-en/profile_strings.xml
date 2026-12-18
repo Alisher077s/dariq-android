@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="profile_000" formatted="false">Profile</string>
+  <string name="profile_001" formatted="false">Check the information entered.</string>
+  <string name="profile_002" formatted="false">Check your email and password or sign in again.</string>
+  <string name="profile_003" formatted="false">You do not have permission for this action.</string>
+  <string name="profile_004" formatted="false">The data changed. Refresh the profile and try again.</string>
+  <string name="profile_005" formatted="false">Service temporarily unavailable. Try again later.</string>
+  <string name="profile_006" formatted="false">Could not connect to the server.</string>
+  <string name="profile_007" formatted="false">Edit profile</string>
+  <string name="profile_008" formatted="false">Today</string>
+  <string name="profile_009" formatted="false">Choose a medicine and confirm its schedule to see your personal plan.</string>
+  <string name="profile_010" formatted="false">Find a medicine</string>
+  <string name="profile_011" formatted="false">Next dose</string>
+  <string name="profile_012" formatted="false">Open schedule</string>
+  <string name="profile_013" formatted="false">Admin panel</string>
+  <string name="profile_014" formatted="false">Sign out</string>
+  <string name="profile_015" formatted="false">Users</string>
+  <string name="profile_016" formatted="false">Views and changes are recorded in the audit log.</string>
+  <string name="profile_017" formatted="false">Load more</string>
+  <string name="profile_018" formatted="false">Back to users</string>
+  <string name="profile_019" formatted="false">Register</string>
+  <string name="profile_020" formatted="false">Sign in to DariQ</string>
+  <string name="profile_021" formatted="false">First name</string>
+  <string name="profile_022" formatted="false">Last name</string>
+  <string name="profile_023" formatted="false">Password</string>
+  <string name="profile_024" formatted="false">Use at least 12 characters for your password.</string>
+  <string name="profile_025" formatted="false">Create account</string>
+  <string name="profile_026" formatted="false">Sign in</string>
+  <string name="profile_027" formatted="false">Already registered? Sign in</string>
+  <string name="profile_028" formatted="false">No account? Register</string>
+  <string name="profile_029" formatted="false">Edit user</string>
+  <string name="profile_030" formatted="false">Allow storage and admin access to my IIN and health data.</string>
+  <string name="profile_031" formatted="false">If you withdraw consent, these data will be deleted when you save.</string>
+  <string name="profile_032" formatted="false">IIN (optional)</string>
+  <string name="profile_033" formatted="false">Medicines, separated by commas</string>
+  <string name="profile_034" formatted="false">Add from my medicines</string>
+  <string name="profile_035" formatted="false">Self-reported diagnoses</string>
+  <string name="profile_036" formatted="false">Share only what you choose. DariQ does not diagnose conditions.</string>
+  <string name="profile_037" formatted="false">Save changes</string>
+  <string name="profile_038" formatted="false">Records over 7 days</string>
+  <string name="profile_039" formatted="false">Number of dose records</string>
+</resources>
