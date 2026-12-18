@@ -18,3 +18,8 @@ local.properties
 
 # Kotlin compiler state
 .kotlin/
+
+# Local service secrets
+.env
+.env.*
+!*.env.example

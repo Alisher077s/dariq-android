@@ -19,7 +19,7 @@ Build an offline-first medicine guide and medication reminder application with O
 - Multiple reminders per day
 - Medication intake history
 - Local offline storage
-- Cloud synchronization
+- Account profiles and administrator access
 - User authentication
 - Kazakh, Russian and English interface
 
@@ -34,15 +34,14 @@ Build an offline-first medicine guide and medication reminder application with O
 - Room Database
 - Retrofit
 - Coroutines and Flow
-- Hilt
 - WorkManager
-- AlarmManager
 
 ### Backend
-- Python
-- FastAPI
+- Go HTTP API
 - PostgreSQL
-- JWT Authentication
+- Opaque bearer sessions
+
+See [backend setup and API documentation](backend/README.md). Local schedules remain on the device.
 
 ## Team
 
