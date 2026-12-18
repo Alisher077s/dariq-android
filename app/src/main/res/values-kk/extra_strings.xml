@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="extra_000" formatted="false">Журналдан іздеу</string>
+  <string name="extra_001" formatted="false">Барлық дереккөздер</string>
+  <string name="extra_002" formatted="false">Алдымен жаңалары</string>
+  <string name="extra_003" formatted="false">Алдымен ескілері</string>
+  <string name="extra_004" formatted="false">Қабылданды</string>
+  <string name="extra_005" formatted="false">Өткізілді</string>
+  <string name="extra_006" formatted="false">Ештеңе табылмады</string>
+  <string name="extra_007" formatted="false">OpenFDA желіге қосылмады. Сақталған нәтижелер көрсетілуде.</string>
+  <string name="extra_008" formatted="false">OpenFDA сұрауы сәтсіз аяқталды. Сақталған нәтижелер көрсетілуде.</string>
+  <string name="extra_009" formatted="false">Өзгерістерді сақтау мүмкін болмады</string>
+  <string name="extra_010" formatted="false">Кесте сақталды</string>
+  <string name="extra_011" formatted="false">Кесте жойылды</string>
+  <string name="journal_updated">Жаңартылды %1$s</string>
+</resources>

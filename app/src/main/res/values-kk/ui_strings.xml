@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ui_000" formatted="false">Журнал</string>
+  <string name="ui_001" formatted="false">Іздеу</string>
+  <string name="ui_002" formatted="false">Дәрілер</string>
+  <string name="ui_003" formatted="false">Кесте</string>
+  <string name="ui_004" formatted="false">Тарих</string>
+  <string name="ui_005" formatted="false">Медициналық журнал</string>
+  <string name="ui_006" formatted="false">Ресми дереккөздердегі жаңалықтар мен мақалалар</string>
+  <string name="ui_007" formatted="false">Барлығы</string>
+  <string name="ui_008" formatted="false">Қазақстан</string>
+  <string name="ui_009" formatted="false">Қауіпсіздік</string>
+  <string name="ui_010" formatted="false">Денсаулық</string>
+  <string name="ui_011" formatted="false">Сақталғандар</string>
+  <string name="ui_012" formatted="false">Жаңарту</string>
+  <string name="ui_013" formatted="false">Жаңарту мүмкін болмады · сақталғандар көрсетілуде</string>
+  <string name="ui_014" formatted="false">Әлі жаңартылмаған</string>
+  <string name="ui_015" formatted="false">Офлайн оқу үшін мақаланы сақтаңыз.</string>
+  <string name="ui_016" formatted="false">Мақалалар әзірге жоқ. Интернетке қосылып, журналды жаңартыңыз.</string>
+  <string name="ui_017" formatted="false">Сақтау</string>
+  <string name="ui_018" formatted="false">Сақталды ✓</string>
+  <string name="ui_019" formatted="false">← Журналға оралу</string>
+  <string name="ui_020" formatted="false">Түпнұсқа орыс тілінде</string>
+  <string name="ui_021" formatted="false">Түпнұсқа ағылшын тілінде</string>
+  <string name="ui_022" formatted="false">Сақталғандардан өшіру</string>
+  <string name="ui_023" formatted="false">Офлайн сақтау</string>
+  <string name="ui_024" formatted="false">Қысқаша сипаттама жоқ.</string>
+  <string name="ui_025" formatted="false">Дереккөзде оқу ↗</string>
+  <string name="ui_026" formatted="false">Баптаулар</string>
+  <string name="ui_027" formatted="false">Тіл</string>
+  <string name="ui_028" formatted="false">Тақырып</string>
+  <string name="ui_029" formatted="false">Жүйелік</string>
+  <string name="ui_030" formatted="false">Ашық</string>
+  <string name="ui_031" formatted="false">Қараңғы</string>
+  <string name="ui_032" formatted="false">Медициналық журнал және қабылдау кестесі</string>
+  <string name="ui_033" formatted="false">Дәрі іздеу</string>
+  <string name="ui_034" formatted="false">Атауы немесе заты</string>
+  <string name="ui_035" formatted="false">OpenFDA арқылы іздеу</string>
+  <string name="ui_036" formatted="false">Менің дәрілерім</string>
+  <string name="ui_037" formatted="false">Сақталған дәрілер жоқ</string>
+  <string name="ui_038" formatted="false">Қабылдау кестесі</string>
+  <string name="ui_039" formatted="false">Еске салу үшін хабарландыруларға рұқсат беріңіз.</string>
+  <string name="ui_040" formatted="false">Хабарландыруларға рұқсат беру</string>
+  <string name="ui_041" formatted="false">Android шектеулеріне байланысты еске салулар кешігуі мүмкін.</string>
+  <string name="ui_042" formatted="false">Дәріні іздеп, кесте қосыңыз.</string>
+  <string name="ui_043" formatted="false">Күн сайын</string>
+  <string name="ui_044" formatted="false">Өшірілген</string>
+  <string name="ui_045" formatted="false">Өзгерту</string>
+  <string name="ui_046" formatted="false">Жою</string>
+  <string name="ui_047" formatted="false">Қабылдау тарихы</string>
+  <string name="ui_048" formatted="false">Белгіленген қабылдаулар осында шығады.</string>
+  <string name="ui_049" formatted="false">← Артқа</string>
+  <string name="ui_050" formatted="false">Өшіру</string>
+  <string name="ui_051" formatted="false">Кесте</string>
+  <string name="ui_052" formatted="false">Заттың атауы</string>
+  <string name="ui_053" formatted="false">Өндіруші</string>
+  <string name="ui_054" formatted="false">Белсенді заттар</string>
+  <string name="ui_055" formatted="false">Қолдану көрсетілімдері</string>
+  <string name="ui_056" formatted="false">Ескертулер</string>
+  <string name="ui_057" formatted="false">Қарсы көрсетілімдер</string>
+  <string name="ui_058" formatted="false">Дереккөзде мәлімет жоқ</string>
+  <string name="ui_059" formatted="false">Маман тағайындаған кестені енгізіңіз. Күн сайын қайталанады.</string>
+  <string name="ui_060" formatted="false">Тағайындалған доза</string>
+  <string name="ui_061" formatted="false">Сағат</string>
+  <string name="ui_062" formatted="false">Минут</string>
+  <string name="ui_063" formatted="false">Бас тарту</string>
+  <string name="ui_064" formatted="false">Кестені жою керек пе?</string>
+  <string name="ui_065" formatted="false">Байланысты қабылдау тарихы да жойылады.</string>
+  <string name="ui_066" formatted="false">Дереккөз: OpenFDA, АҚШ. Мәліметтер Қазақстандағы нұсқаулықтардан өзгеше болуы мүмкін. Маманның тағайындауын орындаңыз.</string>
+</resources>
