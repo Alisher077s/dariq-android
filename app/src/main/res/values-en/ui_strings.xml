@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ui_000" formatted="false">Journal</string>
+  <string name="ui_001" formatted="false">Search</string>
+  <string name="ui_002" formatted="false">Medicines</string>
+  <string name="ui_003" formatted="false">Schedule</string>
+  <string name="ui_004" formatted="false">History</string>
+  <string name="ui_005" formatted="false">Medical journal</string>
+  <string name="ui_006" formatted="false">News and articles from official sources</string>
+  <string name="ui_007" formatted="false">All</string>
+  <string name="ui_008" formatted="false">Kazakhstan</string>
+  <string name="ui_009" formatted="false">Safety</string>
+  <string name="ui_010" formatted="false">Health</string>
+  <string name="ui_011" formatted="false">Saved</string>
+  <string name="ui_012" formatted="false">Refresh</string>
+  <string name="ui_013" formatted="false">Update unavailable · showing cached items</string>
+  <string name="ui_014" formatted="false">Not updated yet</string>
+  <string name="ui_015" formatted="false">Save an article to read it offline.</string>
+  <string name="ui_016" formatted="false">No articles yet. Connect to the internet and refresh.</string>
+  <string name="ui_017" formatted="false">Save</string>
+  <string name="ui_018" formatted="false">Saved ✓</string>
+  <string name="ui_019" formatted="false">← Back to journal</string>
+  <string name="ui_020" formatted="false">Original in Russian</string>
+  <string name="ui_021" formatted="false">Original in English</string>
+  <string name="ui_022" formatted="false">Remove from saved</string>
+  <string name="ui_023" formatted="false">Save offline</string>
+  <string name="ui_024" formatted="false">No summary available.</string>
+  <string name="ui_025" formatted="false">Read at source ↗</string>
+  <string name="ui_026" formatted="false">Settings</string>
+  <string name="ui_027" formatted="false">Language</string>
+  <string name="ui_028" formatted="false">Theme</string>
+  <string name="ui_029" formatted="false">System</string>
+  <string name="ui_030" formatted="false">Light</string>
+  <string name="ui_031" formatted="false">Dark</string>
+  <string name="ui_032" formatted="false">Medical journal and medication schedule</string>
+  <string name="ui_033" formatted="false">Medicine search</string>
+  <string name="ui_034" formatted="false">Name or ingredient</string>
+  <string name="ui_035" formatted="false">Search OpenFDA</string>
+  <string name="ui_036" formatted="false">My medicines</string>
+  <string name="ui_037" formatted="false">No saved medicines yet</string>
+  <string name="ui_038" formatted="false">Medication schedule</string>
+  <string name="ui_039" formatted="false">Allow notifications for reminders.</string>
+  <string name="ui_040" formatted="false">Allow notifications</string>
+  <string name="ui_041" formatted="false">Android restrictions may delay reminders.</string>
+  <string name="ui_042" formatted="false">Find a medicine and add a schedule.</string>
+  <string name="ui_043" formatted="false">Daily</string>
+  <string name="ui_044" formatted="false">Disabled</string>
+  <string name="ui_045" formatted="false">Edit</string>
+  <string name="ui_046" formatted="false">Delete</string>
+  <string name="ui_047" formatted="false">Dose history</string>
+  <string name="ui_048" formatted="false">Recorded doses will appear here.</string>
+  <string name="ui_049" formatted="false">← Back</string>
+  <string name="ui_050" formatted="false">Remove</string>
+  <string name="ui_051" formatted="false">Schedule</string>
+  <string name="ui_052" formatted="false">Generic name</string>
+  <string name="ui_053" formatted="false">Manufacturer</string>
+  <string name="ui_054" formatted="false">Active ingredients</string>
+  <string name="ui_055" formatted="false">Indications</string>
+  <string name="ui_056" formatted="false">Warnings</string>
+  <string name="ui_057" formatted="false">Contraindications</string>
+  <string name="ui_058" formatted="false">No data in source</string>
+  <string name="ui_059" formatted="false">Enter the schedule prescribed by your clinician. Repeats daily.</string>
+  <string name="ui_060" formatted="false">Prescribed dosage</string>
+  <string name="ui_061" formatted="false">Hours</string>
+  <string name="ui_062" formatted="false">Minutes</string>
+  <string name="ui_063" formatted="false">Cancel</string>
+  <string name="ui_064" formatted="false">Delete schedule?</string>
+  <string name="ui_065" formatted="false">Related dose history will also be deleted.</string>
+  <string name="ui_066" formatted="false">Source: OpenFDA, USA. Information may differ from Kazakhstan labels. Follow your clinician’s instructions.</string>
+</resources>
