@@ -8,20 +8,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF39D9A0), onPrimary = Color(0xFF003829),
-    secondary = Color(0xFF8DD9BA), onSecondary = Color(0xFF003828),
-    secondaryContainer = Color(0xFF204A3C), onSecondaryContainer = Color(0xFFAEF2D2),
-    background = Color(0xFF15191E), surface = Color(0xFF15191E),
-    surfaceVariant = Color(0xFF28332F), onSurface = Color(0xFFF0F5F2),
-    onSurfaceVariant = Color(0xFFA9B7B0)
+    primary = Color(0xFF9BBCFF), onPrimary = Color(0xFF09275B),
+    primaryContainer = Color(0xFF23447A), onPrimaryContainer = Color(0xFFDCE7FF),
+    secondary = DariqColors.Mint, onSecondary = Color(0xFF00382F),
+    secondaryContainer = Color(0xFF164C49), onSecondaryContainer = Color(0xFFB5F1E2),
+    tertiary = Color(0xFFFFADA4), onTertiary = Color(0xFF542018),
+    tertiaryContainer = Color(0xFF66332E), onTertiaryContainer = Color(0xFFFFDAD5),
+    background = DariqColors.Night, surface = DariqColors.NightSurface,
+    surfaceVariant = Color(0xFF263650), onSurface = Color(0xFFEBF1FF),
+    onSurfaceVariant = Color(0xFFBBC9DF), outline = Color(0xFF8092AC)
 )
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF087F5B), onPrimary = Color.White,
-    secondary = Color(0xFF087F5B), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD3EEDF), onSecondaryContainer = Color(0xFF103E2C),
-    background = Color(0xFFF6F8F7), surface = Color(0xFFF6F8F7),
-    surfaceVariant = Color(0xFFE2EBE5), onSurface = Color(0xFF182820),
-    onSurfaceVariant = Color(0xFF52635B)
+    primary = DariqColors.Blue, onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCE7FF), onPrimaryContainer = Color(0xFF123368),
+    secondary = DariqColors.Ocean, onSecondary = Color.White,
+    secondaryContainer = Color(0xFFC8F0E8), onSecondaryContainer = Color(0xFF003D37),
+    tertiary = Color(0xFFA73D32), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFDAD5), onTertiaryContainer = Color(0xFF592019),
+    background = DariqColors.Page, surface = Color.White,
+    surfaceVariant = Color(0xFFE1EAF6), onSurface = DariqColors.Ink,
+    onSurfaceVariant = Color(0xFF465B73), outline = Color(0xFF71839A)
 )
 
 @Composable
