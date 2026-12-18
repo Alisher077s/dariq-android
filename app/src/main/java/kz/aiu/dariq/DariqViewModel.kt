@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -16,13 +17,29 @@ import java.io.IOException
 data class SearchState(val query: String = "", val results: List<Medicine> = emptyList(),
     val loading: Boolean = false, val message: String? = null)
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class DariqViewModel(app: Application) : AndroidViewModel(app) {
-    private val dao = DariqDatabase.get(app).dao()
-    private val repository = MedicineRepository(dao)
-    val medicines = dao.allMedicines()
-    val saved = dao.saved()
-    val schedules = dao.schedules()
-    val logs = dao.logs()
+    private val owner = MutableStateFlow<String?>(null)
+    private val dao get() = DariqDatabase.forOwner(getApplication(), owner.value).dao()
+    val medicines = owner.flatMapLatest { DariqDatabase.forOwner(app, it).dao().allMedicines() }
+    val saved = owner.flatMapLatest { DariqDatabase.forOwner(app, it).dao().saved() }
+    val schedules = owner.flatMapLatest { DariqDatabase.forOwner(app, it).dao().schedules() }
+    val logs = owner.flatMapLatest { DariqDatabase.forOwner(app, it).dao().logs() }
+
+    fun switchOwner(id: String?) {
+        val app = getApplication<Application>()
+        if (owner.value == id && DariqDatabase.activeOwner(app) == id) return
+        val previous = DariqDatabase.activeOwner(app)
+        owner.value = id
+        mutableSearch.value = SearchState()
+        DariqDatabase.activate(app, id)
+        Reminders.clearVisible(app)
+        if (previous != null && previous != id) Reminders.cancelOwner(app, previous)
+        if (id != null) viewModelScope.launch(Dispatchers.IO) {
+            val schedules = DariqDatabase.forOwner(app, id).dao().enabledSchedules()
+            if (DariqDatabase.activeOwner(app) == id) schedules.forEach { Reminders.enqueue(app, it, id) }
+        }
+    }
     private val mutableSearch = MutableStateFlow(SearchState())
     val search = mutableSearch.asStateFlow()
     private val mutableFeedback = MutableStateFlow<String?>(null)
@@ -34,11 +51,11 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
         mutableSearch.value = SearchState(query = query, loading = true)
         viewModelScope.launch {
             try {
-                val result = repository.search(query)
+                val result = MedicineRepository(dao).search(query)
                 mutableSearch.value = SearchState(query, result, message = if (result.isEmpty()) "Ничего не найдено" else null)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                val local = repository.localSearch(query)
+                val local = MedicineRepository(dao).localSearch(query)
                 mutableSearch.value = SearchState(query, local, message =
                     if (e is IOException) "Нет связи с OpenFDA. Показаны доступные данные из кэша."
                     else "Ошибка запроса OpenFDA. Показаны доступные данные из кэша.")
@@ -46,12 +63,12 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveMedicine(medicine: Medicine, saved: Boolean) = change {
+    fun saveMedicine(medicine: Medicine, saved: Boolean) = change { dao, _ ->
         dao.insertMedicine(medicine)
         dao.setSaved(medicine.id, saved)
     }
 
-    fun saveSchedule(medicine: Medicine, dosage: String, hour: Int, minute: Int, existing: Schedule? = null) = change {
+    fun saveSchedule(medicine: Medicine, dosage: String, hour: Int, minute: Int, existing: Schedule? = null) = change { dao, account ->
         require(dosage.isNotBlank() && hour in 0..23 && minute in 0..59)
         dao.insertMedicine(medicine)
         dao.setSaved(medicine.id, true)
@@ -59,29 +76,31 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
             val id = dao.insertSchedule(Schedule(medicineId = medicine.id, dosage = dosage.trim(), hour = hour, minute = minute))
             dao.schedule(id)!!
         } else {
-            Reminders.cancel(getApplication(), existing.id)
+            Reminders.cancel(getApplication(), existing.id, account)
             existing.copy(medicineId = medicine.id, dosage = dosage.trim(), hour = hour, minute = minute)
                 .also { dao.updateSchedule(it) }
         }
-        Reminders.enqueue(getApplication(), schedule)
+        Reminders.enqueue(getApplication(), schedule, account)
         mutableFeedback.value = "Расписание сохранено"
     }
 
-    fun toggle(schedule: Schedule) = change {
-        Reminders.cancel(getApplication(), schedule.id)
+    fun toggle(schedule: Schedule) = change { dao, account ->
+        Reminders.cancel(getApplication(), schedule.id, account)
         val updated = schedule.copy(enabled = !schedule.enabled)
         dao.updateSchedule(updated)
-        Reminders.enqueue(getApplication(), updated)
+        Reminders.enqueue(getApplication(), updated, account)
     }
-    fun delete(schedule: Schedule) = change {
-        Reminders.cancel(getApplication(), schedule.id)
+    fun delete(schedule: Schedule) = change { dao, account ->
+        Reminders.cancel(getApplication(), schedule.id, account)
         dao.deleteSchedule(schedule.id)
         mutableFeedback.value = "Расписание удалено"
     }
 
-    private fun change(block: suspend () -> Unit) {
+    private fun change(block: suspend (DariqDao, String?) -> Unit) {
+        val account = owner.value
+        val selectedDao = dao
         viewModelScope.launch {
-            try { withContext(Dispatchers.IO) { block() } }
+            try { withContext(Dispatchers.IO) { block(selectedDao, account) } }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { mutableFeedback.value = "Не удалось сохранить изменения" }
         }
