@@ -11,6 +11,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kz.aiu.dariq.data.*
 import kz.aiu.dariq.journal.*
+import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
 import kz.aiu.dariq.ui.theme.DariQTheme
 import java.text.DateFormat
@@ -40,6 +48,7 @@ class MainActivity : ComponentActivity() {
     }
     private val vm: DariqViewModel by viewModels()
     private val journal: JournalViewModel by viewModels()
+    private val profile: ProfileViewModel by viewModels()
     private var notificationAllowed by mutableStateOf(false)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { notificationAllowed = it }
     override fun onResume() {
@@ -59,7 +68,7 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             DariQTheme(darkTheme = dark) {
-                DariqApp(vm, journal, notificationAllowed, onSettingsChange = { language, theme ->
+                DariqApp(vm, journal, profile, notificationAllowed, onSettingsChange = { language, theme ->
                     val languageChanged = language != AppPreferences.language(this)
                     AppPreferences.save(this, language, theme)
                     appearance = theme
@@ -73,7 +82,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit, requestPermission: () -> Unit) {
+fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit, requestPermission: () -> Unit) {
     val search by vm.search.collectAsState()
     val stored by vm.medicines.collectAsState(initial = emptyList())
     val saved by vm.saved.collectAsState(initial = emptyList())
@@ -81,6 +90,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
     val logs by vm.logs.collectAsState(initial = emptyList())
     val feedback by vm.feedback.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val profileState by profile.state.collectAsState()
+    var profileOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -93,18 +104,28 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
     val formMedicine = allMedicines.find { it.id == formMedicineId }
     val editing = schedules.find { it.schedule.id == editingId }?.schedule
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(profileState.user?.id, profileState.restoring, profileState.restoreDeferred) {
+        if (profileState.restoring || profileState.restoreDeferred) return@LaunchedEffect
+        vm.switchOwner(profileState.user?.id)
+        if (profileState.user != null) profileOpen = true
+        else { tab = 0; selectedId = null }
+    }
     LaunchedEffect(feedback) {
         feedback?.let { snackbar.showSnackbar(it); vm.clearFeedback() }
     }
-    androidx.activity.compose.BackHandler(settingsOpen) { settingsOpen = false }
-    androidx.activity.compose.BackHandler(selected != null && !settingsOpen) { selectedId = null }
+    androidx.activity.compose.BackHandler(settingsOpen && !profileOpen) { settingsOpen = false }
+    androidx.activity.compose.BackHandler(selected != null && !settingsOpen && !profileOpen) { selectedId = null }
+    androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
-                    NavigationBarItem(selected = tab == i && selected == null && !settingsOpen,
-                        onClick = { tab = i; selectedId = null; settingsOpen = false },
+                    NavigationBarItem(selected = tab == i && selected == null && !settingsOpen && !profileOpen,
+                        onClick = {
+                            if (i >= 2 && profileState.user == null) profileOpen = true
+                            else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false }
+                        },
                         icon = { NavigationIcon(i) },
                         label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
                 }
@@ -116,13 +137,31 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
                 .padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("DariQ", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { settingsOpen = true }) { Text(tr("Настройки")) }
+                TextButton(onClick = { profileOpen = true }) { Text(tr("Профиль")) }
+                TextButton(onClick = { settingsOpen = true; profileOpen = false }) { Text(tr("Настройки")) }
             }
-            if (settingsOpen) {
+            val route = when {
+                profileOpen -> "profile"
+                settingsOpen -> "settings"
+                selected != null -> "medicine:${selected.id}"
+                else -> "tab:$tab"
+            }
+            AnimatedContent(targetState = route, modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 16 }) togetherWith
+                        (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -it / 16 })
+                }, label = "DariQ navigation") { screen ->
+            if (screen == "profile") {
+                ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false },
+                    openSearch = { profileOpen = false; tab = 1; selectedId = null },
+                    openSchedule = { profileOpen = false; tab = 3; selectedId = null })
+            } else if (screen == "settings") {
                 SettingsScreen(AppPreferences.language(context), AppPreferences.theme(context), onSettingsChange) {
                     settingsOpen = false
                 }
-            } else if (selected != null) {
+            } else if (screen.startsWith("medicine:")) {
+                val selected = allMedicines.find { it.id == screen.removePrefix("medicine:") }
+                    ?: return@AnimatedContent
                 key(selected.id) {
                     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item { TextButton(onClick = { selectedId = null }) { Text(tr("← Назад")) } }
@@ -130,11 +169,12 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
                         item { SourceNotice() }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
+                                Button(onClick = { if (profileState.user == null) profileOpen = true else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
                                     Text(tr(if (saved.any { it.id == selected.id }) "Убрать" else "Сохранить"))
                                 }
                                 OutlinedButton(onClick = {
-                                    formMedicineId = selected.id; editingId = null; formOpen = true
+                                    if (profileState.user == null) profileOpen = true
+                                    else { formMedicineId = selected.id; editingId = null; formOpen = true }
                                 }) { Text(tr("Расписание")) }
                             }
                         }
@@ -151,7 +191,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
                         }
                     }
                 }
-            } else when (tab) {
+            } else when (screen.removePrefix("tab:").toIntOrNull()) {
                 0 -> JournalScreen(journal)
                 1 -> SearchPage(search, { vm.search(it) }, { selectedId = it.id })
                 2 -> MedicineList(saved, "Сохранённых препаратов пока нет", { selectedId = it.id })
@@ -195,6 +235,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
                         } }
                     }
                 }
+                else -> Unit
+            }
             }
         }
     }
