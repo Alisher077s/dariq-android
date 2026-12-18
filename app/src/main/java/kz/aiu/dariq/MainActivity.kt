@@ -101,11 +101,11 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, allowed: Boolean, on
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
                     NavigationBarItem(selected = tab == i && selected == null && !settingsOpen,
                         onClick = { tab = i; selectedId = null; settingsOpen = false },
-                        icon = { Text(listOf("▤", "⌕", "▧", "◷", "≡")[i]) },
+                        icon = { NavigationIcon(i) },
                         label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
                 }
             }
