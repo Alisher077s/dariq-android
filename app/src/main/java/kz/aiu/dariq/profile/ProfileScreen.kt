@@ -1,0 +1,273 @@
+package kz.aiu.dariq.profile
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kz.aiu.dariq.data.DoseLog
+import kz.aiu.dariq.data.Medicine
+import kz.aiu.dariq.data.ScheduleRow
+import kz.aiu.dariq.reminders.nextOccurrence
+import kz.aiu.dariq.tr
+import java.time.ZonedDateTime
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<ScheduleRow>, logs: List<DoseLog>,
+    close: () -> Unit, openSearch: () -> Unit, openSchedule: () -> Unit) {
+    val state by vm.state.collectAsState()
+    var mode by rememberSaveable { mutableStateOf("overview") }
+    val user = state.user
+    var savingVersion by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(user?.version, state.selected?.version) {
+        val previous = savingVersion
+        if (previous != null && mode == "edit" && user != null && user.version > previous) {
+            savingVersion = null
+            mode = "overview"
+        } else if (previous != null && mode == "adminEdit" && (state.selected?.version ?: 0) > previous) {
+            savingVersion = null
+            mode = "admin"
+            vm.clearSelected()
+            vm.listUsers()
+        }
+    }
+    LaunchedEffect(user?.id) { if (user != null && mode in setOf("login", "register")) mode = "overview" }
+    val page = if (user == null) { if (mode == "register") "register" else "login" } else mode
+    BackHandler(page != "overview" && user != null || page == "register") {
+        if (page == "adminEdit") { savingVersion = null; vm.clearSelected(); mode = "admin" }
+        else if (page == "admin" || page == "edit") { savingVersion = null; vm.clearError(); mode = "overview" }
+        else mode = "login"
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                if (page == "adminEdit") { savingVersion = null; vm.clearSelected(); mode = "admin" }
+                else if (page == "admin" || page == "edit") { savingVersion = null; vm.clearError(); mode = "overview" }
+                else if (page == "register") mode = "login" else close()
+            }) { Text(tr("← Назад")) }
+            Spacer(Modifier.weight(1f))
+            Text(tr("Профиль"), style = MaterialTheme.typography.titleMedium)
+        }
+        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.error?.let { Text(tr(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp)) }
+        AnimatedContent(page, label = "profile page", transitionSpec = { fadeIn() togetherWith fadeOut() }) { screen ->
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (screen) {
+                    "login", "register" -> AuthForm(screen == "register", state.busy,
+                        switch = { vm.clearError(); mode = if (screen == "register") "login" else "register" }
+                    ) { email, password, first, last ->
+                        vm.authenticate(email, password, screen == "register", first, last)
+                    }
+                    "overview" -> if (user != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(56.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                Text(user.profile.firstName.take(1) + user.profile.lastName.take(1),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleLarge)
+                            }
+                            Column {
+                                Text("${user.profile.firstName} ${user.profile.lastName}", style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold)
+                                Text(user.email, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        OutlinedButton(onClick = { vm.clearError(); mode = "edit" }) { Text(tr("Редактировать профиль")) }
+                        Text(tr("Сегодня"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        val next = schedules.filter { it.schedule.enabled }.minByOrNull {
+                            nextOccurrence(it.schedule.hour, it.schedule.minute, ZonedDateTime.now())
+                        }
+                        if (next == null) {
+                            Text(tr("Выберите препарат и подтвердите расписание, чтобы увидеть личный график."))
+                            Button(onClick = openSearch) { Text(tr("Найти препарат")) }
+                        } else {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                                shape = RoundedCornerShape(22.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(tr("Следующий приём"), style = MaterialTheme.typography.labelLarge)
+                                    val at = nextOccurrence(next.schedule.hour, next.schedule.minute, ZonedDateTime.now())
+                                    Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at)),
+                                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                                    Text(next.medicineName, style = MaterialTheme.typography.titleLarge)
+                                    Text(next.schedule.dosage)
+                                }
+                            }
+                            OutlinedButton(onClick = openSchedule) { Text(tr("Открыть график")) }
+                        }
+                        WeeklyActivity(logs)
+                        if (user.role == "admin") Button(onClick = {
+                            savingVersion = null; vm.clearSelected(); mode = "admin"; vm.listUsers()
+                        }) { Text(tr("Панель администратора")) }
+                        TextButton(onClick = { vm.logout(); mode = "login" }, enabled = !state.busy) { Text(tr("Выйти")) }
+                    }
+                    "edit" -> if (user != null) ProfileEditor(user, false, saved.map { it.name }, state.busy) {
+                        savingVersion = user.version; vm.save(it, false)
+                    }
+                    "admin" -> {
+                        Text(tr("Пользователи"), style = MaterialTheme.typography.headlineSmall)
+                        Text(tr("Просмотр и изменения записываются в журнал аудита."),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { vm.listUsers() }, enabled = !state.busy) { Text(tr("Обновить")) }
+                        state.admins.forEach { entry ->
+                            Card(Modifier.fillMaxWidth().clickable(enabled = !state.busy) {
+                                mode = "adminEdit"; vm.selectUser(entry.id)
+                            }) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("${entry.firstName} ${entry.lastName}", style = MaterialTheme.typography.titleMedium)
+                                    Text(entry.email, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        if (state.hasMore) OutlinedButton(onClick = { vm.listUsers(false) }, enabled = !state.busy) {
+                            Text(tr("Загрузить ещё"))
+                        }
+                    }
+                    "adminEdit" -> state.selected?.let { subject ->
+                        ProfileEditor(subject, true, emptyList(), state.busy) { savingVersion = subject.version; vm.save(it, true) }
+                        TextButton(onClick = { savingVersion = null; vm.clearSelected(); mode = "admin"; vm.listUsers() }) {
+                            Text(tr("К списку пользователей"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthForm(register: Boolean, busy: Boolean, switch: () -> Unit,
+    submit: (String, String, String, String) -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var first by rememberSaveable { mutableStateOf("") }
+    var last by rememberSaveable { mutableStateOf("") }
+    Text(tr(if (register) "Регистрация" else "Вход в DariQ"), style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold)
+    if (register) {
+        Field(first, { first = it.take(80) }, "Имя")
+        Field(last, { last = it.take(80) }, "Фамилия")
+    }
+    OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(),
+        label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+    OutlinedTextField(password, { password = it.take(128) }, Modifier.fillMaxWidth(),
+        label = { Text(tr("Пароль")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+    if (register) Text(tr("Пароль должен содержать не менее 12 символов."), style = MaterialTheme.typography.bodySmall)
+    Button(onClick = { submit(email, password, first, last); password = "" },
+        enabled = !busy && email.contains("@") && password.length >= 12 &&
+            (!register || first.isNotBlank() && last.isNotBlank()), modifier = Modifier.fillMaxWidth()) {
+        Text(tr(if (register) "Создать аккаунт" else "Войти"))
+    }
+    TextButton(onClick = switch, enabled = !busy) {
+        Text(tr(if (register) "Уже есть аккаунт? Войти" else "Нет аккаунта? Регистрация"))
+    }
+}
+
+@Composable
+private fun Field(value: String, change: (String) -> Unit, label: String) {
+    OutlinedTextField(value, change, Modifier.fillMaxWidth(), label = { Text(tr(label)) }, singleLine = true)
+}
+
+@Composable
+private fun ProfileEditor(user: ProfileUser, admin: Boolean, saved: List<String>, busy: Boolean,
+    submit: (PersonalProfile) -> Unit) {
+    val original = user.profile
+    var first by remember(user.id,user.version) { mutableStateOf(original.firstName) }
+    var last by remember(user.id,user.version) { mutableStateOf(original.lastName) }
+    var iin by remember(user.id,user.version) { mutableStateOf(original.iin) }
+    var medicines by remember(user.id,user.version) { mutableStateOf(original.medicines.joinToString(", ")) }
+    var conditions by remember(user.id,user.version) { mutableStateOf(original.conditions.joinToString(", ")) }
+    var share by remember(user.id,user.version) { mutableStateOf(original.shareHealth) }
+    Text(tr(if (admin) "Редактирование пользователя" else "Редактировать профиль"),
+        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text(user.email, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Field(first, { first = it.take(80) }, "Имя")
+    Field(last, { last = it.take(80) }, "Фамилия")
+    if (!admin) {
+        Row(Modifier.fillMaxWidth().clickable { share = !share }, verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(share, onCheckedChange = { share = it })
+            Text(tr("Разрешаю хранить и показывать администратору ИИН и медицинские данные."))
+        }
+        Text(tr("При отключении согласия эти данные будут удалены при сохранении."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (share) {
+        OutlinedTextField(iin, { iin = it.filter(Char::isDigit).take(12) }, Modifier.fillMaxWidth(),
+            label = { Text(tr("ИИН (необязательно)")) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            visualTransformation = PasswordVisualTransformation())
+        Field(medicines, { medicines = it.take(4000) }, "Препараты через запятую")
+        if (!admin && saved.isNotEmpty()) TextButton(onClick = {
+            medicines = (medicines.split(",") + saved).map(String::trim).filter(String::isNotEmpty).distinct().joinToString(", ")
+        }) { Text(tr("Добавить из моих препаратов")) }
+        Field(conditions, { conditions = it.take(4000) }, "Диагнозы со слов пользователя")
+        Text(tr("Укажите только сведения, которыми хотите поделиться. DariQ не ставит диагнозы."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val valid = first.isNotBlank() && last.isNotBlank() && (!share || iin.isEmpty() || iin.length == 12)
+    Button(onClick = {
+        fun split(s: String) = s.split(",").map(String::trim).filter(String::isNotEmpty)
+        submit(PersonalProfile(first,last,if (share) iin else "",if (share) split(medicines) else emptyList(),
+            if (share) split(conditions) else emptyList(),share))
+    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Сохранить изменения")) }
+}
+
+/** Counts recorded doses without inferring adherence from incomplete history. */
+@Composable
+private fun WeeklyActivity(logs: List<DoseLog>) {
+    val today = LocalDate.now()
+    val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
+    val zone = ZoneId.systemDefault()
+    val counts = days.map { day ->
+        logs.count { Instant.ofEpochMilli(it.scheduledAt).atZone(zone).toLocalDate() == day }
+    }
+    val max = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
+    val weekday = DateTimeFormatter.ofPattern("EEE", androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0])
+    Card(shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(tr("Отметки за 7 дней"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(tr("Количество записей о приёме"), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom) {
+                days.forEachIndexed { index, day ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(counts[index].toString(), style = MaterialTheme.typography.labelSmall)
+                        val barHeight by animateDpAsState((4 + 52 * counts[index] / max).dp, tween(450), label = "record count")
+                        Box(Modifier.height(64.dp), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.width(22.dp).height(barHeight)
+                                .background(if (counts[index] > 0) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)))
+                        }
+                        Text(day.format(weekday), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
