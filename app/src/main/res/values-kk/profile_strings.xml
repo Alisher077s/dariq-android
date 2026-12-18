@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="profile_000" formatted="false">Профиль</string>
+  <string name="profile_001" formatted="false">Енгізілген деректерді тексеріңіз.</string>
+  <string name="profile_002" formatted="false">Email мен құпиясөзді тексеріңіз немесе қайта кіріңіз.</string>
+  <string name="profile_003" formatted="false">Бұл әрекетке рұқсат жеткіліксіз.</string>
+  <string name="profile_004" formatted="false">Деректер өзгерді. Профильді жаңартып, қайталаңыз.</string>
+  <string name="profile_005" formatted="false">Қызмет уақытша қолжетімсіз. Кейінірек қайталаңыз.</string>
+  <string name="profile_006" formatted="false">Серверге қосылу мүмкін болмады.</string>
+  <string name="profile_007" formatted="false">Профильді өңдеу</string>
+  <string name="profile_008" formatted="false">Бүгін</string>
+  <string name="profile_009" formatted="false">Жеке кестені көру үшін дәріні таңдап, қабылдау кестесін растаңыз.</string>
+  <string name="profile_010" formatted="false">Дәріні табу</string>
+  <string name="profile_011" formatted="false">Келесі қабылдау</string>
+  <string name="profile_012" formatted="false">Кестені ашу</string>
+  <string name="profile_013" formatted="false">Әкімші панелі</string>
+  <string name="profile_014" formatted="false">Шығу</string>
+  <string name="profile_015" formatted="false">Пайдаланушылар</string>
+  <string name="profile_016" formatted="false">Қарау мен өзгерістер аудит журналына жазылады.</string>
+  <string name="profile_017" formatted="false">Тағы жүктеу</string>
+  <string name="profile_018" formatted="false">Пайдаланушылар тізіміне оралу</string>
+  <string name="profile_019" formatted="false">Тіркелу</string>
+  <string name="profile_020" formatted="false">DariQ жүйесіне кіру</string>
+  <string name="profile_021" formatted="false">Аты</string>
+  <string name="profile_022" formatted="false">Тегі</string>
+  <string name="profile_023" formatted="false">Құпиясөз</string>
+  <string name="profile_024" formatted="false">Құпиясөз кемінде 12 таңбадан тұруы керек.</string>
+  <string name="profile_025" formatted="false">Аккаунт ашу</string>
+  <string name="profile_026" formatted="false">Кіру</string>
+  <string name="profile_027" formatted="false">Аккаунтыңыз бар ма? Кіріңіз</string>
+  <string name="profile_028" formatted="false">Аккаунтыңыз жоқ па? Тіркеліңіз</string>
+  <string name="profile_029" formatted="false">Пайдаланушыны өңдеу</string>
+  <string name="profile_030" formatted="false">ЖСН мен медициналық деректерімді сақтауға және әкімшіге көрсетуге рұқсат беремін.</string>
+  <string name="profile_031" formatted="false">Келісімді өшірсеңіз, сақтау кезінде бұл деректер жойылады.</string>
+  <string name="profile_032" formatted="false">ЖСН (міндетті емес)</string>
+  <string name="profile_033" formatted="false">Дәрілерді үтірмен бөліңіз</string>
+  <string name="profile_034" formatted="false">Менің дәрілерімнен қосу</string>
+  <string name="profile_035" formatted="false">Пайдаланушы хабарлаған диагноздар</string>
+  <string name="profile_036" formatted="false">Тек бөліскіңіз келетін мәліметтерді көрсетіңіз. DariQ диагноз қоймайды.</string>
+  <string name="profile_037" formatted="false">Өзгерістерді сақтау</string>
+  <string name="profile_038" formatted="false">7 күндегі белгілер</string>
+  <string name="profile_039" formatted="false">Қабылдау жазбаларының саны</string>
+</resources>
