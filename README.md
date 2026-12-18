@@ -43,6 +43,14 @@ Build an offline-first medicine guide and medication reminder application with O
 
 See [backend setup and API documentation](backend/README.md). Local schedules remain on the device.
 
+## Run and design
+
+- [Android Studio setup](docs/android-studio.md)
+- [Go API and PostgreSQL setup](backend/README.md)
+- [Visual system and design references](docs/design-system.md)
+
+Android Studio runs the Android app. Start the Go API and PostgreSQL separately to use account features.
+
 ## Team
 
 Group 2 — Astana International University
