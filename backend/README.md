@@ -65,3 +65,7 @@ go test -race ./...
 ```
 
 The HTTP tests use an in-memory store. To run the PostgreSQL integration test, set `DARIQ_TEST_DATABASE_URL` to a disposable database whose user can create and drop schemas. The test creates a random temporary schema and removes it afterward.
+
+## Operations
+
+`GET /healthz` reports process liveness. `GET /readyz` checks database access and migration version 1. The server removes expired sessions on startup and hourly, and allows up to 10 seconds for graceful shutdown on SIGINT or SIGTERM. Run migrations before starting the service.
