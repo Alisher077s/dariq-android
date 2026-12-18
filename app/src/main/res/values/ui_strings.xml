@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ui_000" formatted="false">Журнал</string>
+  <string name="ui_001" formatted="false">Поиск</string>
+  <string name="ui_002" formatted="false">Препараты</string>
+  <string name="ui_003" formatted="false">График</string>
+  <string name="ui_004" formatted="false">История</string>
+  <string name="ui_005" formatted="false">Медицинский журнал</string>
+  <string name="ui_006" formatted="false">Новости и материалы из официальных источников</string>
+  <string name="ui_007" formatted="false">Все</string>
+  <string name="ui_008" formatted="false">Казахстан</string>
+  <string name="ui_009" formatted="false">Безопасность</string>
+  <string name="ui_010" formatted="false">Здоровье</string>
+  <string name="ui_011" formatted="false">Сохранённое</string>
+  <string name="ui_012" formatted="false">Обновить</string>
+  <string name="ui_013" formatted="false">Нет обновления · показан кэш</string>
+  <string name="ui_014" formatted="false">Ещё не обновлялось</string>
+  <string name="ui_015" formatted="false">Сохраните материал, чтобы читать его офлайн.</string>
+  <string name="ui_016" formatted="false">Материалов пока нет. Подключитесь к сети и обновите журнал.</string>
+  <string name="ui_017" formatted="false">Сохранить</string>
+  <string name="ui_018" formatted="false">Сохранено ✓</string>
+  <string name="ui_019" formatted="false">← Назад в журнал</string>
+  <string name="ui_020" formatted="false">Оригинал на русском</string>
+  <string name="ui_021" formatted="false">Оригинал на английском</string>
+  <string name="ui_022" formatted="false">Убрать из сохранённого</string>
+  <string name="ui_023" formatted="false">Сохранить офлайн</string>
+  <string name="ui_024" formatted="false">Краткое описание отсутствует.</string>
+  <string name="ui_025" formatted="false">Читать в источнике ↗</string>
+  <string name="ui_026" formatted="false">Настройки</string>
+  <string name="ui_027" formatted="false">Язык</string>
+  <string name="ui_028" formatted="false">Тема</string>
+  <string name="ui_029" formatted="false">Системная</string>
+  <string name="ui_030" formatted="false">Светлая</string>
+  <string name="ui_031" formatted="false">Тёмная</string>
+  <string name="ui_032" formatted="false">Медицинский журнал и график приёма</string>
+  <string name="ui_033" formatted="false">Поиск препарата</string>
+  <string name="ui_034" formatted="false">Название или вещество</string>
+  <string name="ui_035" formatted="false">Найти в OpenFDA</string>
+  <string name="ui_036" formatted="false">Мои препараты</string>
+  <string name="ui_037" formatted="false">Сохранённых препаратов пока нет</string>
+  <string name="ui_038" formatted="false">График приёма</string>
+  <string name="ui_039" formatted="false">Для напоминаний разрешите уведомления.</string>
+  <string name="ui_040" formatted="false">Разрешить уведомления</string>
+  <string name="ui_041" formatted="false">Напоминания могут задерживаться из-за ограничений Android.</string>
+  <string name="ui_042" formatted="false">Откройте препарат в поиске и добавьте расписание.</string>
+  <string name="ui_043" formatted="false">Ежедневно</string>
+  <string name="ui_044" formatted="false">Отключено</string>
+  <string name="ui_045" formatted="false">Изменить</string>
+  <string name="ui_046" formatted="false">Удалить</string>
+  <string name="ui_047" formatted="false">История приёма</string>
+  <string name="ui_048" formatted="false">Отмеченные приёмы появятся здесь.</string>
+  <string name="ui_049" formatted="false">← Назад</string>
+  <string name="ui_050" formatted="false">Убрать</string>
+  <string name="ui_051" formatted="false">Расписание</string>
+  <string name="ui_052" formatted="false">Название вещества</string>
+  <string name="ui_053" formatted="false">Производитель</string>
+  <string name="ui_054" formatted="false">Действующие вещества</string>
+  <string name="ui_055" formatted="false">Показания</string>
+  <string name="ui_056" formatted="false">Предупреждения</string>
+  <string name="ui_057" formatted="false">Противопоказания</string>
+  <string name="ui_058" formatted="false">Нет данных в источнике</string>
+  <string name="ui_059" formatted="false">Введите назначенную специалистом схему. Повтор каждый день.</string>
+  <string name="ui_060" formatted="false">Дозировка по назначению</string>
+  <string name="ui_061" formatted="false">Часы</string>
+  <string name="ui_062" formatted="false">Минуты</string>
+  <string name="ui_063" formatted="false">Отмена</string>
+  <string name="ui_064" formatted="false">Удалить расписание?</string>
+  <string name="ui_065" formatted="false">Связанная история приёма также будет удалена.</string>
+  <string name="ui_066" formatted="false">Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста.</string>
+</resources>

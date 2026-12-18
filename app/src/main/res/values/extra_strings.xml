@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="extra_000" formatted="false">Поиск в журнале</string>
+  <string name="extra_001" formatted="false">Все источники</string>
+  <string name="extra_002" formatted="false">Сначала новые</string>
+  <string name="extra_003" formatted="false">Сначала старые</string>
+  <string name="extra_004" formatted="false">Принято</string>
+  <string name="extra_005" formatted="false">Пропущено</string>
+  <string name="extra_006" formatted="false">Ничего не найдено</string>
+  <string name="extra_007" formatted="false">Нет связи с OpenFDA. Показаны доступные данные из кэша.</string>
+  <string name="extra_008" formatted="false">Ошибка запроса OpenFDA. Показаны доступные данные из кэша.</string>
+  <string name="extra_009" formatted="false">Не удалось сохранить изменения</string>
+  <string name="extra_010" formatted="false">Расписание сохранено</string>
+  <string name="extra_011" formatted="false">Расписание удалено</string>
+  <string name="journal_updated">Обновлено %1$s</string>
+</resources>
