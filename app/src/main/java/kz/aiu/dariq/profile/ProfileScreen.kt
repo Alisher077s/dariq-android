@@ -3,6 +3,9 @@ package kz.aiu.dariq.profile
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,6 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -29,6 +34,8 @@ import kz.aiu.dariq.data.Medicine
 import kz.aiu.dariq.data.ScheduleRow
 import kz.aiu.dariq.reminders.nextOccurrence
 import kz.aiu.dariq.tr
+import kz.aiu.dariq.design.DariqActionButton
+import kz.aiu.dariq.design.BrandGradient
 import java.time.ZonedDateTime
 import java.time.Instant
 import java.time.LocalDate
@@ -85,16 +92,18 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                         vm.authenticate(email, password, screen == "register", first, last)
                     }
                     "overview" -> if (user != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(56.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                            .background(BrandGradient).padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(56.dp).background(Color.White.copy(alpha = .18f), CircleShape),
                                 contentAlignment = Alignment.Center) {
                                 Text(user.profile.firstName.take(1) + user.profile.lastName.take(1),
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleLarge)
+                                    color = Color.White, style = MaterialTheme.typography.titleLarge)
                             }
-                            Column {
-                                Text("${user.profile.firstName} ${user.profile.lastName}", style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold)
-                                Text(user.email, style = MaterialTheme.typography.bodyMedium)
+                            Column(Modifier.weight(1f)) {
+                                Text("${user.profile.firstName} ${user.profile.lastName}", color = Color.White,
+                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Text(user.email, color = Color(0xFFE4F2FF), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                         OutlinedButton(onClick = { vm.clearError(); mode = "edit" }) { Text(tr("Редактировать профиль")) }
@@ -178,11 +187,10 @@ private fun AuthForm(register: Boolean, busy: Boolean, switch: () -> Unit,
         label = { Text(tr("Пароль")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
     if (register) Text(tr("Пароль должен содержать не менее 12 символов."), style = MaterialTheme.typography.bodySmall)
-    Button(onClick = { submit(email, password, first, last); password = "" },
-        enabled = !busy && email.contains("@") && password.length >= 12 &&
-            (!register || first.isNotBlank() && last.isNotBlank()), modifier = Modifier.fillMaxWidth()) {
-        Text(tr(if (register) "Создать аккаунт" else "Войти"))
-    }
+    DariqActionButton(tr(if (register) "Создать аккаунт" else "Войти"), {
+        submit(email, password, first, last); password = ""
+    }, Modifier.fillMaxWidth(), enabled = !busy && email.contains("@") && password.length >= 12 &&
+        (!register || first.isNotBlank() && last.isNotBlank()), loading = busy)
     TextButton(onClick = switch, enabled = !busy) {
         Text(tr(if (register) "Уже есть аккаунт? Войти" else "Нет аккаунта? Регистрация"))
     }
@@ -216,25 +224,28 @@ private fun ProfileEditor(user: ProfileUser, admin: Boolean, saved: List<String>
         Text(tr("При отключении согласия эти данные будут удалены при сохранении."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (share) {
-        OutlinedTextField(iin, { iin = it.filter(Char::isDigit).take(12) }, Modifier.fillMaxWidth(),
-            label = { Text(tr("ИИН (необязательно)")) }, singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            visualTransformation = PasswordVisualTransformation())
-        Field(medicines, { medicines = it.take(4000) }, "Препараты через запятую")
-        if (!admin && saved.isNotEmpty()) TextButton(onClick = {
-            medicines = (medicines.split(",") + saved).map(String::trim).filter(String::isNotEmpty).distinct().joinToString(", ")
-        }) { Text(tr("Добавить из моих препаратов")) }
-        Field(conditions, { conditions = it.take(4000) }, "Диагнозы со слов пользователя")
-        Text(tr("Укажите только сведения, которыми хотите поделиться. DariQ не ставит диагнозы."),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    AnimatedVisibility(share, enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(iin, { iin = it.filter(Char::isDigit).take(12) }, Modifier.fillMaxWidth(),
+                label = { Text(tr("ИИН (необязательно)")) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                visualTransformation = PasswordVisualTransformation())
+            Field(medicines, { medicines = it.take(4000) }, "Препараты через запятую")
+            if (!admin && saved.isNotEmpty()) TextButton(onClick = {
+                medicines = (medicines.split(",") + saved).map(String::trim).filter(String::isNotEmpty).distinct().joinToString(", ")
+            }) { Text(tr("Добавить из моих препаратов")) }
+            Field(conditions, { conditions = it.take(4000) }, "Диагнозы со слов пользователя")
+            Text(tr("Укажите только сведения, которыми хотите поделиться. DariQ не ставит диагнозы."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     val valid = first.isNotBlank() && last.isNotBlank() && (!share || iin.isEmpty() || iin.length == 12)
-    Button(onClick = {
+    DariqActionButton(tr("Сохранить изменения"), {
         fun split(s: String) = s.split(",").map(String::trim).filter(String::isNotEmpty)
         submit(PersonalProfile(first,last,if (share) iin else "",if (share) split(medicines) else emptyList(),
             if (share) split(conditions) else emptyList(),share))
-    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Сохранить изменения")) }
+    }, Modifier.fillMaxWidth(), enabled = valid && !busy, loading = busy)
 }
 
 /** Counts recorded doses without inferring adherence from incomplete history. */
