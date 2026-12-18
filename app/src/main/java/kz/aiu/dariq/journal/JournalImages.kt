@@ -13,17 +13,21 @@ import java.util.concurrent.TimeUnit
 object JournalImages {
     private const val MAX_BYTES = 4 * 1024 * 1024
     private val client = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).followRedirects(false).build()
-    private fun file(context: Context, url: String): File {
-        val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
-            .joinToString("") { "%02x".format(it) }
-        return File(File(context.filesDir, "journal-covers").apply { mkdirs() }, key)
-    }
+    private fun key(url: String): String = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+        .joinToString("") { "%02x".format(it) }
+
+    private fun file(context: Context, url: String): File =
+        File(File(context.filesDir, "journal-covers").apply { mkdirs() }, key(url))
+
+    private fun bundled(context: Context, url: String): Boolean =
+        try { context.assets.open("journal_covers/${key(url)}.jpg").use { true } }
+        catch (_: Exception) { false }
 
     /** Called on an IO dispatcher. Only the official Kazakhstan government host is accepted. */
     fun cache(context: Context, url: String) {
         if (trustedLink(url) != url || URI(url).host != "www.gov.kz") return
         val target = file(context, url)
-        if (target.exists()) return
+        if (target.exists() || bundled(context, url)) return
         try {
             client.newCall(Request.Builder().url(url).build()).execute().use { response ->
                 if (!response.isSuccessful || response.body?.contentType()?.type != "image") return
@@ -54,7 +58,11 @@ object JournalImages {
 
     fun read(context: Context, url: String): Bitmap? {
         val target = file(context, url)
-        if (!target.exists()) return null
+        if (!target.exists()) {
+            return try {
+                context.assets.open("journal_covers/${key(url)}.jpg").use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) { null }
+        }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(target.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
