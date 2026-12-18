@@ -88,3 +88,9 @@ func (p *Postgres) Audit(ctx context.Context, actor, subject, action string) err
 	_, err := p.DB.Exec(ctx, "INSERT INTO audit_events(actor_id,subject_id,action) VALUES($1,$2,$3)", actor, subject, action)
 	return err
 }
+
+// PurgeExpiredSessions removes tokens that can no longer authenticate.
+func (p *Postgres) PurgeExpiredSessions(ctx context.Context) error {
+	_, err := p.DB.Exec(ctx, "DELETE FROM sessions WHERE expires_at <= now()")
+	return err
+}
