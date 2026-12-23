@@ -17,11 +17,11 @@ interface MedicineDao {
     @Query("SELECT * FROM medicines WHERE syncId = :syncId")
     suspend fun bySyncId(syncId: String): Medicine?
 
-    /** Offline search by brand, generic name or active ingredient; `\` escapes LIKE wildcards. */
-    @Query("""SELECT * FROM medicines WHERE name LIKE '%' || :pattern || '%' ESCAPE '\'
-        OR generic LIKE '%' || :pattern || '%' ESCAPE '\' OR ingredients LIKE '%' || :pattern || '%' ESCAPE '\'
+    /** Offline search by brand, generic name or active ingredient; [text] is matched literally. */
+    @Query("""SELECT * FROM medicines WHERE instr(lower(name), lower(:text)) > 0
+        OR instr(lower(generic), lower(:text)) > 0 OR instr(lower(ingredients), lower(:text)) > 0
         ORDER BY updatedAt DESC LIMIT 50""")
-    suspend fun searchLocal(pattern: String): List<Medicine>
+    suspend fun searchLocal(text: String): List<Medicine>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(medicine: Medicine): Long

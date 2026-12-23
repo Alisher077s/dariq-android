@@ -52,7 +52,7 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
         fresh.distinctBy { it.id }.map { incoming ->
             val existing = medicines.medicine(incoming.id)
             when {
-                existing == null -> incoming.copy(updatedAt = now()).also { medicines.insert(it) }
+                existing == null -> fresh(incoming).also { medicines.insert(it) }
                 existing.sameContent(incoming) -> existing
                 else -> {
                     val updated = existing.copy(name = incoming.name, generic = incoming.generic,
@@ -69,8 +69,8 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
 
     /** Searches cached labels by brand, generic name or active ingredient without the network. */
     suspend fun searchLocal(query: String): List<Medicine> {
-        val pattern = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        return if (pattern.isEmpty()) emptyList() else medicines.searchLocal(pattern)
+        val text = query.trim()
+        return if (text.isEmpty()) emptyList() else medicines.searchLocal(text)
     }
 
     suspend fun setSaved(medicine: Medicine, saved: Boolean) = db.withTransaction {
@@ -164,7 +164,10 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
     }
 
     private suspend fun ensureMedicine(medicine: Medicine): Medicine =
-        medicines.medicine(medicine.id) ?: medicine.copy(updatedAt = now()).also { medicines.insert(it) }
+        medicines.medicine(medicine.id) ?: fresh(medicine).also { medicines.insert(it) }
+
+    /** A label new to this database gets its own sync identity; ids from elsewhere are never reused. */
+    private fun fresh(medicine: Medicine) = medicine.copy(syncId = newId(), serverVersion = 0, updatedAt = now())
 
     private suspend fun ensureMedicineQueued(medicine: Medicine) {
         if (medicine.serverVersion == 0L && sync.operationsFor(medicine.syncId).isEmpty()) enqueue(SyncEntity.MEDICINE, medicine.syncId)
