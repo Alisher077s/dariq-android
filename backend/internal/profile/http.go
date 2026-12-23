@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/Alisher077s/dariq-android/backend/internal/metrics"
 	"io"
 	"net"
 	"net/http"
@@ -22,7 +23,12 @@ type Server struct {
 	slots    chan struct{}
 	mu       sync.Mutex
 	attempts map[string]attempt
+	metrics  *metrics.Counters
 }
+
+// SetMetrics attaches non-PII operational counters to auth outcomes.
+func (s *Server) SetMetrics(c *metrics.Counters) { s.metrics = c }
+
 type attempt struct {
 	count int
 	until time.Time
@@ -168,6 +174,9 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
+	if s.metrics != nil {
+		s.metrics.AuthRegister.Add(1)
+	}
 	s.issue(w, r, record)
 }
 func (s *Server) newRecord(email, password, role string, p Profile) (Record, error) {
@@ -211,8 +220,14 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	defer release()
 	valid := CheckPassword(in.Password, hash)
 	if !valid || record.ID == "" {
+		if s.metrics != nil {
+			s.metrics.AuthLoginErr.Add(1)
+		}
 		fail(w, ErrUnauthorized)
 		return
+	}
+	if s.metrics != nil {
+		s.metrics.AuthLoginOK.Add(1)
 	}
 	s.issue(w, r, record)
 }
@@ -238,23 +253,44 @@ func (s *Server) issue(w http.ResponseWriter, r *http.Request, record Record) {
 	}
 	reply(w, 200, map[string]any{"token": token, "user": user})
 }
+
+// Authenticate verifies the Bearer opaque session token and returns the owning user record.
+func (s *Server) Authenticate(r *http.Request) (Record, error) {
+	h := r.Header.Get("Authorization")
+	if !strings.HasPrefix(h, "Bearer ") {
+		return Record{}, ErrUnauthorized
+	}
+	token := strings.TrimPrefix(h, "Bearer ")
+	if len(token) != 43 {
+		return Record{}, ErrUnauthorized
+	}
+	record, err := s.store.SessionUser(r.Context(), TokenHash(token), time.Now())
+	if errors.Is(err, ErrNotFound) {
+		return Record{}, ErrUnauthorized
+	}
+	if err != nil {
+		return Record{}, err
+	}
+	return record, nil
+}
+
+// AuthHandler protects an HTTP handler using the existing opaque Bearer session scheme.
+func (s *Server) AuthHandler(next func(http.ResponseWriter, *http.Request, Record)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		record, err := s.Authenticate(r)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		next(w, r, record)
+	}
+}
+
 func (s *Server) auth(next http.HandlerFunc, admin bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		h := r.Header.Get("Authorization")
-		if !strings.HasPrefix(h, "Bearer ") {
-			fail(w, ErrUnauthorized)
-			return
-		}
-		token := strings.TrimPrefix(h, "Bearer ")
-		if len(token) != 43 {
-			fail(w, ErrUnauthorized)
-			return
-		}
-		record, err := s.store.SessionUser(r.Context(), TokenHash(token), time.Now())
-		if errors.Is(err, ErrNotFound) {
-			fail(w, ErrUnauthorized)
-			return
-		}
+		record, err := s.Authenticate(r)
 		if err != nil {
 			fail(w, err)
 			return
@@ -272,6 +308,9 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, err)
 		return
+	}
+	if s.metrics != nil {
+		s.metrics.AuthLogout.Add(1)
 	}
 	reply(w, 200, map[string]bool{"ok": true})
 }
