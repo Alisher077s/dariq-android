@@ -89,7 +89,7 @@ func (p *Postgres) wipeUserSyncData(ctx context.Context, tx pgx.Tx, userID strin
 	}
 	_, err := tx.Exec(ctx, `
 		UPDATE user_sync_state
-		SET next_seq=0, min_available_seq=0, updated_at=now()
+		SET stream_generation=stream_generation+1, min_available_seq=0, updated_at=now()
 		WHERE user_id=$1
 	`, userID)
 	return err
@@ -223,8 +223,16 @@ func rejectedOp(op Operation, code, msg string) OperationResult {
 	}
 }
 
-func saveOperationResult(ctx context.Context, tx pgx.Tx, userID, opID string, reqHash []byte, res OperationResult) error {
-	// Never persist plaintext server payloads in sync_operations.
+func (p *Postgres) saveOperationResult(ctx context.Context, tx pgx.Tx, userID, opID string, reqHash []byte, res OperationResult) error {
+	// Keep medical payloads encrypted, including the original conflict snapshot.
+	var encrypted []byte
+	if len(res.ServerPayload) > 0 {
+		var err error
+		encrypted, err = p.Cipher.Seal(userID, "syncOperation", opID, res.ServerPayload)
+		if err != nil {
+			return err
+		}
+	}
 	stored := res
 	stored.ServerPayload = nil
 	stored.Replayed = false
@@ -233,10 +241,26 @@ func saveOperationResult(ctx context.Context, tx pgx.Tx, userID, opID string, re
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO sync_operations(user_id, operation_id, request_hash, result_json)
-		VALUES($1, $2::uuid, $3, $4::jsonb)
-	`, userID, opID, reqHash, data)
+        INSERT INTO sync_operations(user_id, operation_id, request_hash, result_json, server_payload_cipher)
+        VALUES($1, $2::uuid, $3, $4::jsonb, $5)
+    `, userID, opID, reqHash, data, encrypted)
 	return err
+}
+
+// A failed PostgreSQL statement aborts its transaction. Isolate writes that may
+// violate a unique constraint in a savepoint before reporting a rejection.
+func execMedicineWrite(ctx context.Context, tx pgx.Tx, sql string, args ...any) error {
+	nested, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err = nested.Exec(ctx, sql, args...); err != nil {
+		if rollbackErr := nested.Rollback(ctx); rollbackErr != nil {
+			return rollbackErr
+		}
+		return err
+	}
+	return nested.Commit(ctx)
 }
 
 func (p *Postgres) ApplyBatch(ctx context.Context, userID string, ops []Operation) ([]OperationResult, error) {
@@ -301,11 +325,11 @@ func (p *Postgres) applySingle(ctx context.Context, userID string, op Operation)
 	}
 
 	// Idempotency check on operationId.
-	var storedHash, storedResult []byte
+	var storedHash, storedResult, storedPayload []byte
 	err = tx.QueryRow(ctx, `
-		SELECT request_hash, result_json FROM sync_operations
+		SELECT request_hash, result_json, server_payload_cipher FROM sync_operations
 		WHERE user_id=$1 AND operation_id=$2::uuid
-	`, userID, op.OperationID).Scan(&storedHash, &storedResult)
+	`, userID, op.OperationID).Scan(&storedHash, &storedResult, &storedPayload)
 	if err == nil {
 		if !bytes.Equal(storedHash, reqHash) {
 			return rejectedOp(op, "OPERATION_MISMATCH", "operationId already used with different content"), nil
@@ -313,6 +337,16 @@ func (p *Postgres) applySingle(ctx context.Context, userID string, op Operation)
 		var prev OperationResult
 		if err := json.Unmarshal(storedResult, &prev); err != nil {
 			return OperationResult{}, err
+		}
+		if len(storedPayload) > 0 {
+			plain, err := p.Cipher.Open(userID, "syncOperation", op.OperationID, storedPayload)
+			if err != nil {
+				return OperationResult{}, err
+			}
+			prev.ServerPayload = plain
+		} else if prev.Status == StatusConflict && prev.ServerVersion > 0 && !prev.ServerDeleted {
+			// Older records did not retain the snapshot. A new operation ID is required.
+			prev = rejectedOp(op, "REPLAY_PAYLOAD_UNAVAILABLE", "retry with a new operationId")
 		}
 		prev.Replayed = true
 		return prev, tx.Commit(ctx)
@@ -337,7 +371,7 @@ func (p *Postgres) applySingle(ctx context.Context, userID string, op Operation)
 	}
 
 	// Persist outcome for replay idempotency.
-	if err := saveOperationResult(ctx, tx, userID, op.OperationID, reqHash, res); err != nil {
+	if err := p.saveOperationResult(ctx, tx, userID, op.OperationID, reqHash, res); err != nil {
 		return OperationResult{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -420,12 +454,12 @@ func (p *Postgres) applyMedicine(ctx context.Context, tx pgx.Tx, userID string, 
 		if err != nil {
 			return OperationResult{}, err
 		}
-		if _, err := tx.Exec(ctx, `
+		if err := execMedicineWrite(ctx, tx, `
 			INSERT INTO personal_medicines(id, user_id, source_medicine_id, payload_cipher, version)
 			VALUES($1::uuid, $2, $3, $4, 1)
 		`, op.EntityID, userID, valid.SourceMedicineID, ct); err != nil {
 			var pg *pgconn.PgError
-			if errors.As(err, &pg) && pg.Code == "23505" {
+			if errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "personal_medicines_user_source_active" {
 				return rejectedOp(op, "DUPLICATE_SOURCE", "medicine with this sourceMedicineId already exists"), nil
 			}
 			return OperationResult{}, err
@@ -448,13 +482,13 @@ func (p *Postgres) applyMedicine(ctx context.Context, tx pgx.Tx, userID string, 
 	if err != nil {
 		return OperationResult{}, err
 	}
-	if _, err := tx.Exec(ctx, `
+	if err := execMedicineWrite(ctx, tx, `
 		UPDATE personal_medicines
 		SET source_medicine_id=$3, payload_cipher=$4, version=$5, deleted_at=NULL, updated_at=now()
 		WHERE user_id=$1 AND id=$2::uuid
 	`, userID, op.EntityID, valid.SourceMedicineID, ct, newVer); err != nil {
 		var pg *pgconn.PgError
-		if errors.As(err, &pg) && pg.Code == "23505" {
+		if errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == "personal_medicines_user_source_active" {
 			return rejectedOp(op, "DUPLICATE_SOURCE", "medicine with this sourceMedicineId already exists"), nil
 		}
 		return OperationResult{}, err
@@ -927,27 +961,37 @@ func (p *Postgres) ListChanges(ctx context.Context, userID, cursor string, limit
 	if limit < 1 || limit > MaxChangesLimit {
 		return ChangesResponse{}, ErrInvalid
 	}
-	afterSeq, err := p.Cursor.Decode(userID, cursor)
+	afterSeq, cursorGeneration, err := p.Cursor.DecodePosition(userID, cursor)
 	if err != nil {
 		return ChangesResponse{}, err
 	}
 
+	// Read state and events from one snapshot so a concurrent wipe cannot
+	// invalidate the cursor between the state check and the event query.
+	tx, err := p.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return ChangesResponse{}, err
+	}
+	defer tx.Rollback(ctx)
 	var enabled bool
-	var minAvail int64
-	err = p.DB.QueryRow(ctx, `
-		SELECT sync_enabled, min_available_seq FROM user_sync_state WHERE user_id=$1
-	`, userID).Scan(&enabled, &minAvail)
-	if errors.Is(err, pgx.ErrNoRows) || !enabled {
+	var minAvail, generation int64
+	err = tx.QueryRow(ctx, `
+        SELECT sync_enabled, min_available_seq, stream_generation FROM user_sync_state WHERE user_id=$1
+    `, userID).Scan(&enabled, &minAvail, &generation)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return ChangesResponse{}, ErrConsentRequired
 	}
 	if err != nil {
 		return ChangesResponse{}, err
 	}
-	if afterSeq < minAvail {
+	if !enabled {
+		return ChangesResponse{}, ErrConsentRequired
+	}
+	if (cursor != "" && cursorGeneration != generation) || afterSeq < minAvail {
 		return ChangesResponse{}, ErrCursorExpired
 	}
 
-	rows, err := p.DB.Query(ctx, `
+	rows, err := tx.Query(ctx, `
 		SELECT seq, entity_type, entity_id::text, version, deleted, payload_cipher, changed_at
 		FROM sync_changes
 		WHERE user_id=$1 AND seq > $2
@@ -990,7 +1034,7 @@ func (p *Postgres) ListChanges(ctx context.Context, userID, cursor string, limit
 	}
 	return ChangesResponse{
 		Changes:    changes,
-		NextCursor: p.Cursor.Encode(userID, lastSeq),
+		NextCursor: p.Cursor.EncodePosition(userID, lastSeq, generation),
 		HasMore:    hasMore,
 	}, nil
 }

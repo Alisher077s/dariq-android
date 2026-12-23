@@ -12,7 +12,7 @@ backend/
   cmd/api/              HTTP server entrypoint, TLS checks, graceful shutdown, session cleanup
   cmd/migrate/          Transactional schema migration CLI
   cmd/create-admin/     One-shot admin account creation CLI (never promotes existing users)
-  migrations/           Embedded SQL migrations 001..005 (never edit already-applied migrations)
+  migrations/           Embedded SQL migrations 001..006 (never edit already-applied migrations)
   internal/config/      PostgreSQL connection pool settings and HKDF-derived encryption keys
   internal/crypto/      Versioned AES-256-GCM envelope cipher bound to (userID, entityType, entityID)
   internal/httputil/    Strict JSON decoding, UUID validation, bounded rate limiter, error helpers
@@ -68,7 +68,7 @@ All routes under `/api/v1` (except `register` and `login`) require `Authorizatio
 | Method | Route | Access | Purpose |
 | --- | --- | --- | --- |
 | GET | `/healthz` | Public | Process liveness |
-| GET | `/readyz` | Public | Database ping + latest migration version (`5`) check |
+| GET | `/readyz` | Public | Database ping + latest migration version (`6`) check |
 | POST | `/api/v1/auth/register` | Public | Create user account and session |
 | POST | `/api/v1/auth/login` | Public | Authenticate user and issue session |
 | POST | `/api/v1/auth/logout` | Session | Revoke current session |
@@ -97,6 +97,7 @@ All routes under `/api/v1` (except `register` and `login`) require `Authorizatio
 | 3 | `003_medicines_and_favorites.sql` | `personal_medicines`, `favorites` with composite `(user_id, ...)` FKs |
 | 4 | `004_schedules_and_dose_logs.sql` | `schedules` (soft delete), `dose_logs` (no cascade delete, unique event index) |
 | 5 | `005_sync_operations_and_changes.sql` | `sync_operations` (idempotency), `sync_changes` (ordered snapshots/tombstones) |
+| 6 | `006_sync_recovery.sql` | Stream generations and encrypted conflict replay snapshots |
 
 Run migrations safely on clean or existing databases (protected by `pg_advisory_xact_lock`):
 
