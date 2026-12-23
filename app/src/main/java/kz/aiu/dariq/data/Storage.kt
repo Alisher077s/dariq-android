@@ -76,7 +76,7 @@ interface DariqDao {
     fun logs(): Flow<List<DoseLog>>
 }
 
-@Database(entities = [Medicine::class, Schedule::class, DoseLog::class], version = 1, exportSchema = false)
+@Database(entities = [Medicine::class, Schedule::class, DoseLog::class], version = 1, exportSchema = true)
 abstract class DariqDatabase : RoomDatabase() {
     abstract fun dao(): DariqDao
     companion object {
