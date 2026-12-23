@@ -80,9 +80,14 @@ class FakeSyncServer {
         }
     }
 
+    /** Replays of stored conflicts answer like records written before server migration 006. */
+    var conflictSnapshotsLost = false
+
     private fun apply(a: Account, op: OperationDto): OperationResultDto {
         val hash = listOf(op.entityType, op.entityId, op.baseVersion, op.deleted, op.payload?.toString()).toString()
         a.operations[op.operationId]?.let { (storedHash, result) ->
+            if (storedHash == hash && conflictSnapshotsLost && result.status == OperationStatus.CONFLICT)
+                return result(op, OperationStatus.REJECTED, code = "REPLAY_PAYLOAD_UNAVAILABLE").copy(replayed = true)
             return if (storedHash == hash) result.copy(replayed = true)
             else result(op, OperationStatus.REJECTED, code = "OPERATION_MISMATCH")
         }

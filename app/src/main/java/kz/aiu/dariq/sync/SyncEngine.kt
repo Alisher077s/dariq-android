@@ -131,7 +131,10 @@ class SyncEngine(private val db: DariqDatabase, private val api: SyncApi, privat
     }
 
     private suspend fun onRejected(op: OutboxOperation, result: OperationResultDto) {
-        if (result.code == "PARENT_NOT_FOUND" && op.attempts < MAX_PARENT_RETRIES) {
+        val retryable = (result.code == "PARENT_NOT_FOUND" && op.attempts < MAX_PARENT_RETRIES) ||
+            // The server lost the stored conflict snapshot of an old replay and asks for a new operationId.
+            result.code == "REPLAY_PAYLOAD_UNAVAILABLE"
+        if (retryable) {
             // The parent may arrive in a later batch; resend as a fresh operation with current data.
             sync.update(op.copy(operationId = newId(), baseVersion = null, payload = null, lastError = result.code))
             return

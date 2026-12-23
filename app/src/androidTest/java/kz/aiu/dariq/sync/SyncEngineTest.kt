@@ -214,6 +214,23 @@ class SyncEngineTest {
         assertEquals(2, signedOut.outbox().size)
     }
 
+    @Test fun lostConflictSnapshotIsRetriedWithNewOperationId() = runBlocking {
+        val a = Device("alice"); val b = Device("alice")
+        val id = a.store.saveSchedule(medicine, daily).id
+        a.engine.run(); b.engine.run()
+        a.store.saveSchedule(medicine, daily.copy(hour = 10), id); a.engine.run()
+        b.store.saveSchedule(medicine, daily.copy(hour = 11), id)
+        server.loseNextResponse = true // conflict stored on the server, answer lost
+        try { b.engine.run(); fail("expected transient failure") } catch (_: SyncFailure.Transient) { }
+        val firstId = b.outbox().single().operationId
+        server.conflictSnapshotsLost = true
+        b.engine.run()
+        val conflict = b.db.sync().conflicts().first().single()
+        assertEquals(2L, conflict.serverVersion)
+        assertTrue(b.outbox().single().operationId != firstId)
+        assertEquals(11, b.db.schedules().schedule(id)!!.hour)
+    }
+
     @Test fun deletingNeverSentScheduleSendsNothing() = runBlocking {
         val a = Device("alice")
         val id = a.store.saveSchedule(medicine, daily).id
