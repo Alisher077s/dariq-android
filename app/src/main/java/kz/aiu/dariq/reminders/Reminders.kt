@@ -43,7 +43,6 @@ object Reminders {
 
     /** Creates or renames the channel in the app language. The id never changes. */
     fun channel(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
         val localized = AppPreferences.localized(context)
         val channel = NotificationChannel(CHANNEL, localized.getString(R.string.reminder_channel_name), NotificationManager.IMPORTANCE_HIGH)
         channel.description = localized.getString(R.string.reminder_channel_description)
@@ -55,7 +54,7 @@ object Reminders {
         val manager = context.getSystemService(NotificationManager::class.java)
         val permitted = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
             context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val channelOn = Build.VERSION.SDK_INT < 26 ||
+        val channelOn =
             (manager.getNotificationChannel(CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_DEFAULT) != NotificationManager.IMPORTANCE_NONE
         return ReminderStatus(permitted, NotificationManagerCompat.from(context).areNotificationsEnabled(), channelOn,
             scheduler(context).canScheduleExact())

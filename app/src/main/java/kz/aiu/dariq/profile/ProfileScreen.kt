@@ -259,7 +259,7 @@ private fun WeeklyActivity(logs: List<DoseLog>) {
         logs.count { Instant.ofEpochMilli(it.scheduledAt).atZone(zone).toLocalDate() == day }
     }
     val max = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
-    val weekday = DateTimeFormatter.ofPattern("EEE", androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0])
+    val weekday = DateTimeFormatter.ofPattern("EEE", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
     Card(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(tr("Отметки за 7 дней"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)

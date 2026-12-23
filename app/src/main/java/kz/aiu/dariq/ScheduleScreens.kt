@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,7 @@ import java.util.Locale
 // Layout and visuals are Omar's to refine; the states and actions come from DariqViewModel.
 
 @Composable
-private fun locale(): Locale = LocalContext.current.resources.configuration.locales[0]
+private fun locale(): Locale = LocalConfiguration.current.locales[0]
 
 @Composable
 private fun time(at: Instant): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale())
