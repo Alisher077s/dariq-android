@@ -23,10 +23,11 @@ var All = []Migration{
 	{Version: 3, File: "003_medicines_and_favorites.sql"},
 	{Version: 4, File: "004_schedules_and_dose_logs.sql"},
 	{Version: 5, File: "005_sync_operations_and_changes.sql"},
+	{Version: 6, File: "006_sync_recovery.sql"},
 }
 
 // LatestVersion is the highest schema migration version required by this binary.
-const LatestVersion = 5
+const LatestVersion = 6
 
 const advisoryLockID int64 = 78230491
 

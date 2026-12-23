@@ -69,3 +69,37 @@ func (c *CursorCodec) sign(userID string, body []byte) []byte {
 	m.Write(body)
 	return m.Sum(nil)
 }
+
+// EncodePosition binds a cursor to the current stream generation.
+func (c *CursorCodec) EncodePosition(userID string, seq, generation int64) string {
+	var body [17]byte
+	body[0] = 2
+	binary.BigEndian.PutUint64(body[1:9], uint64(seq))
+	binary.BigEndian.PutUint64(body[9:17], uint64(generation))
+	out := append(body[:], c.sign(userID, body[:])...)
+	return base64.RawURLEncoding.EncodeToString(out)
+}
+
+// DecodePosition accepts legacy cursors from generation zero.
+func (c *CursorCodec) DecodePosition(userID, token string) (int64, int64, error) {
+	if token == "" {
+		return 0, 0, nil
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return 0, 0, ErrCursorInvalid
+	}
+	if len(raw) == 9+sha256.Size && raw[0] == 1 {
+		seq, err := c.Decode(userID, token)
+		return seq, 0, err
+	}
+	if len(raw) != 17+sha256.Size || raw[0] != 2 || !hmac.Equal(raw[17:], c.sign(userID, raw[:17])) {
+		return 0, 0, ErrCursorInvalid
+	}
+	seq := int64(binary.BigEndian.Uint64(raw[1:9]))
+	generation := int64(binary.BigEndian.Uint64(raw[9:17]))
+	if seq < 0 || generation < 0 {
+		return 0, 0, ErrCursorInvalid
+	}
+	return seq, generation, nil
+}
