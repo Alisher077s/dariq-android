@@ -1,0 +1,466 @@
+openapi: 3.1.0
+info:
+  title: DariQ Backend API
+  version: 1.0.0
+  description: |
+    Go REST API and PostgreSQL backend for DariQ user profiles, personal medicines,
+    favorites, medication schedules, dose logs, and offline-first Room synchronization.
+    Uses synthetic data only for development and demonstrations.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development server
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Opaque 43-character base64url session token (stored as SHA-256 hash, 12h TTL).
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    CursorExpiredResponse:
+      type: object
+      required: [error, code, resetRequired]
+      properties:
+        error: { type: string, example: cursor expired }
+        code: { type: string, example: CURSOR_EXPIRED }
+        resetRequired: { type: boolean, example: true }
+    Profile:
+      type: object
+      required: [firstName, lastName, shareHealth]
+      properties:
+        firstName: { type: string, maxLength: 80 }
+        lastName: { type: string, maxLength: 80 }
+        iin: { type: string, description: "Optional 12 ASCII digits; requires shareHealth=true" }
+        medicines: { type: array, maxItems: 50, items: { type: string, maxLength: 160 } }
+        conditions: { type: array, maxItems: 50, items: { type: string, maxLength: 160 } }
+        shareHealth: { type: boolean }
+    User:
+      type: object
+      required: [id, email, role, profile, version]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, admin] }
+        profile: { $ref: "#/components/schemas/Profile" }
+        version: { type: integer, minimum: 1 }
+    MedicinePayload:
+      type: object
+      required: [name]
+      properties:
+        sourceMedicineId: { type: string, maxLength: 128 }
+        name: { type: string, maxLength: 200 }
+        generic: { type: string, maxLength: 300 }
+        manufacturer: { type: string, maxLength: 300 }
+        ingredients: { type: string, maxLength: 4000 }
+        indications: { type: string, maxLength: 8000 }
+        warnings: { type: string, maxLength: 8000 }
+        contraindications: { type: string, maxLength: 8000 }
+    Medicine:
+      allOf:
+        - $ref: "#/components/schemas/MedicinePayload"
+        - type: object
+          required: [id, version, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+            updatedAt: { type: string, format: date-time }
+    FavoritePayload:
+      type: object
+      required: [medicineId]
+      properties:
+        medicineId: { type: string, format: uuid }
+    Favorite:
+      type: object
+      required: [id, medicineId, version, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        medicineId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+    SchedulePayload:
+      type: object
+      required: [medicineId, dosageText, hour, minute, weekdays, startDate, enabled, zoneId]
+      properties:
+        medicineId: { type: string, format: uuid }
+        dosageText: { type: string, maxLength: 200 }
+        hour: { type: integer, minimum: 0, maximum: 23 }
+        minute: { type: integer, minimum: 0, maximum: 59 }
+        weekdays:
+          type: array
+          minItems: 1
+          maxItems: 7
+          description: "ISO-8601 weekdays: 1=Monday .. 7=Sunday"
+          items: { type: integer, minimum: 1, maximum: 7 }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, "null"], format: date }
+        enabled: { type: boolean }
+        zoneId: { type: string, example: Asia/Almaty }
+    Schedule:
+      allOf:
+        - $ref: "#/components/schemas/SchedulePayload"
+        - type: object
+          required: [id, version, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+            updatedAt: { type: string, format: date-time }
+    DoseLogPayload:
+      type: object
+      required: [scheduleId, scheduledAt, status]
+      properties:
+        scheduleId: { type: string, format: uuid }
+        scheduledAt: { type: string, format: date-time }
+        actualTakenAt: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [taken, skipped, missed] }
+    DoseLog:
+      type: object
+      required: [id, scheduleId, scheduledAt, status, version, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        scheduleId: { type: string, format: uuid }
+        scheduledAt: { type: string, format: date-time }
+        actualTakenAt: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [taken, skipped, missed] }
+        version: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+    ConsentState:
+      type: object
+      required: [enabled, version]
+      properties:
+        enabled: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+    SyncOperation:
+      type: object
+      required: [operationId, entityType, entityId, baseVersion, deleted]
+      properties:
+        operationId: { type: string, format: uuid }
+        entityType: { type: string, enum: [medicine, favorite, schedule, doseLog] }
+        entityId: { type: string, format: uuid }
+        baseVersion: { type: integer, minimum: 0 }
+        deleted: { type: boolean }
+        payload: { type: object }
+    SyncOperationResult:
+      type: object
+      required: [operationId, entityType, entityId, status]
+      properties:
+        operationId: { type: string, format: uuid }
+        entityType: { type: string }
+        entityId: { type: string, format: uuid }
+        status: { type: string, enum: [applied, conflict, rejected] }
+        version: { type: integer }
+        deleted: { type: boolean }
+        seq: { type: integer }
+        code: { type: string }
+        error: { type: string }
+        serverVersion: { type: integer }
+        serverDeleted: { type: boolean }
+        serverPayload: { type: object }
+        replayed: { type: boolean }
+    ChangeEvent:
+      type: object
+      required: [seq, entityType, entityId, version, deleted, changedAt]
+      properties:
+        seq: { type: integer, minimum: 1 }
+        entityType: { type: string, enum: [medicine, favorite, schedule, doseLog] }
+        entityId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        deleted: { type: boolean }
+        payload: { type: object }
+        changedAt: { type: string, format: date-time }
+paths:
+  /healthz:
+    get:
+      security: []
+      summary: Process liveness check
+      responses:
+        "200": { description: Process alive }
+  /readyz:
+    get:
+      security: []
+      summary: Database and schema migration readiness check
+      responses:
+        "200": { description: Ready }
+        "503": { description: Database or migrations unavailable }
+  /api/v1/auth/register:
+    post:
+      security: []
+      summary: Register a user account (rate limited)
+      responses:
+        "200": { description: Registered with session token and user }
+        "400": { description: Invalid input }
+        "409": { description: Email already registered }
+        "429": { description: Rate limited }
+  /api/v1/auth/login:
+    post:
+      security: []
+      summary: Authenticate with email and password (rate limited)
+      responses:
+        "200": { description: Authenticated with session token and user }
+        "401": { description: Invalid credentials }
+        "429": { description: Rate limited }
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke current Bearer session
+      responses:
+        "200": { description: Logged out }
+        "401": { description: Unauthorized }
+  /api/v1/users/me:
+    get:
+      summary: Get current user profile
+      responses:
+        "200": { description: User profile }
+        "401": { description: Unauthorized }
+    put:
+      summary: Update current user profile with optimistic version check
+      responses:
+        "200": { description: Updated user profile }
+        "400": { description: Invalid input }
+        "409": { description: Version conflict }
+  /api/v1/admin/users:
+    get:
+      summary: List users (admin only, audited)
+      parameters:
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 1000000 }
+      responses:
+        "200": { description: Paginated user summaries }
+        "403": { description: Forbidden }
+  /api/v1/admin/users/{id}:
+    get:
+      summary: Get user profile (admin only, audited)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: User profile }
+        "403": { description: Forbidden }
+        "404": { description: Not found }
+    put:
+      summary: Update user profile without modifying consent (admin only, audited)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Updated user }
+        "403": { description: Forbidden }
+        "409": { description: Version conflict }
+  /api/v1/admin/metrics:
+    get:
+      summary: Aggregate non-PII operational counters (admin only)
+      responses:
+        "200": { description: Operational counters snapshot }
+        "403": { description: Forbidden }
+  /api/v1/sync/consent:
+    get:
+      summary: Get cloud sync consent state
+      responses:
+        "200":
+          description: Current consent state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentState" }
+    put:
+      summary: Grant or revoke cloud sync consent (optionally deleting cloud data)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+                deleteCloudData: { type: boolean }
+      responses:
+        "200":
+          description: Updated consent state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentState" }
+  /api/v1/sync/data:
+    delete:
+      summary: Permanently delete all synced cloud records for the authenticated user
+      responses:
+        "200": { description: Deleted }
+  /api/v1/sync:
+    post:
+      summary: Apply a bounded batch of idempotent sync operations (max 50, partial success)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operations]
+              properties:
+                operations:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { $ref: "#/components/schemas/SyncOperation" }
+            example:
+              operations:
+                - operationId: "7dd20927-1f69-4bf6-bca8-3bcd46eaf334"
+                  entityType: schedule
+                  entityId: "a11ca360-a6e8-43ea-919c-72ecb77d8e1b"
+                  baseVersion: 0
+                  deleted: false
+                  payload:
+                    medicineId: "93f37a2a-62f8-47c1-8933-e2cc986174aa"
+                    dosageText: "Тестовая запись"
+                    hour: 9
+                    minute: 0
+                    weekdays: [1]
+                    startDate: "2026-12-21"
+                    endDate: null
+                    enabled: true
+                    zoneId: "Asia/Almaty"
+      responses:
+        "200":
+          description: Per-operation results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/SyncOperationResult" }
+        "400": { description: Invalid request or batch size }
+        "401": { description: Authentication required }
+        "403": { description: Cloud sync consent required }
+        "413": { description: Request body too large (>256 KiB) }
+        "429": { description: Rate limited }
+  /api/v1/sync/changes:
+    get:
+      summary: Pull ordered change-log events and tombstones for the authenticated user
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200":
+          description: Page of changes and next opaque cursor
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changes:
+                    type: array
+                    items: { $ref: "#/components/schemas/ChangeEvent" }
+                  nextCursor: { type: string }
+                  hasMore: { type: boolean }
+        "400": { description: Invalid cursor or limit }
+        "401": { description: Authentication required }
+        "403": { description: Cloud sync consent required }
+        "410":
+          description: Cursor expired; client must reload all data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CursorExpiredResponse" }
+  /api/v1/medicines:
+    get:
+      summary: List user's personal medicine snapshots
+      responses:
+        "200": { description: Paginated list }
+    post:
+      summary: Create a personal medicine snapshot (requires sync consent)
+      responses:
+        "201": { description: Created }
+        "403": { description: Consent required }
+        "409": { description: Conflict or duplicate sourceMedicineId }
+  /api/v1/medicines/{id}:
+    get:
+      summary: Get one personal medicine snapshot
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Medicine }
+        "404": { description: Not found }
+    delete:
+      summary: Soft-delete a personal medicine snapshot
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: version, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Deleted }
+        "404": { description: Not found }
+        "409": { description: Version conflict }
+  /api/v1/favorites:
+    get:
+      summary: List user's favorites
+      responses:
+        "200": { description: Favorites list }
+    post:
+      summary: Add a favorite idempotently (requires sync consent)
+      responses:
+        "201": { description: Favorite created or existing }
+        "403": { description: Consent required }
+        "404": { description: Referenced medicine not found }
+  /api/v1/favorites/{id}:
+    delete:
+      summary: Remove a favorite (soft delete)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Deleted }
+        "404": { description: Not found }
+  /api/v1/schedules:
+    get:
+      summary: List user's active medication schedules
+      responses:
+        "200": { description: Schedules list }
+    post:
+      summary: Create a medication schedule (requires sync consent)
+      responses:
+        "201": { description: Created }
+        "403": { description: Consent required }
+        "404": { description: Referenced medicine not found }
+  /api/v1/schedules/{id}:
+    patch:
+      summary: Update a medication schedule with optimistic version check
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Updated }
+        "409": { description: Version conflict }
+    delete:
+      summary: Soft-delete a medication schedule while preserving dose log history
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: version, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Deleted }
+        "404": { description: Not found }
+        "409": { description: Version conflict }
+  /api/v1/dose-logs:
+    get:
+      summary: List dose logs with optional scheduleId and date range filters
+      parameters:
+        - { name: scheduleId, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200": { description: Paginated dose logs }
+    post:
+      summary: Record a dose log event idempotently (unique per scheduleId + scheduledAt)
+      responses:
+        "200": { description: Recorded or existing event }
+        "403": { description: Consent required }
+        "404": { description: Referenced schedule not found }
