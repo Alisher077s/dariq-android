@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -12,8 +11,12 @@ import (
 	"time"
 
 	"github.com/Alisher077s/dariq-android/backend/internal/config"
-	"github.com/Alisher077s/dariq-android/backend/internal/health"
+	"github.com/Alisher077s/dariq-android/backend/internal/httputil"
+	"github.com/Alisher077s/dariq-android/backend/internal/metrics"
+	"github.com/Alisher077s/dariq-android/backend/internal/migrate"
 	"github.com/Alisher077s/dariq-android/backend/internal/profile"
+	"github.com/Alisher077s/dariq-android/backend/internal/server"
+	syncapi "github.com/Alisher077s/dariq-android/backend/internal/sync"
 )
 
 func main() {
@@ -24,14 +27,38 @@ func main() {
 		log.Fatal("database unavailable: ", err)
 	}
 	defer db.Close()
+
 	vault, err := config.Vault()
 	if err != nil {
 		log.Fatal(err)
 	}
-	api, err := profile.NewServer(&profile.Postgres{DB: db}, vault)
+	syncCipher, err := config.SyncCipher()
 	if err != nil {
 		log.Fatal(err)
 	}
+	cursorKey, err := config.CursorKey()
+	if err != nil {
+		log.Fatal(err)
+	}
+	cursorCodec, err := syncapi.NewCursorCodec(cursorKey)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	counters := &metrics.Counters{}
+	profileStore := &profile.Postgres{DB: db}
+	api, err := profile.NewServer(profileStore, vault)
+	if err != nil {
+		log.Fatal(err)
+	}
+	api.SetMetrics(counters)
+
+	syncStore := &syncapi.Postgres{
+		DB:     db,
+		Cipher: syncCipher,
+		Cursor: cursorCodec,
+	}
+
 	addr := os.Getenv("DARIQ_LISTEN")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
@@ -49,23 +76,30 @@ func main() {
 	if cert == "" && !loopback && os.Getenv("DARIQ_BEHIND_TLS_PROXY") != "1" {
 		log.Fatal("non-loopback HTTP requires a TLS reverse proxy")
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /readyz", health.Ready(func(ctx context.Context) error {
-		var ready bool
-		if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=1)").Scan(&ready); err != nil {
-			return err
-		}
-		if !ready {
-			return fmt.Errorf("schema not ready")
-		}
-		return nil
-	}))
-	mux.Handle("/", api.Handler())
-	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+
+	handler := server.NewRouter(server.Dependencies{
+		Profile: api,
+		Sync:    syncStore,
+		ReadyPing: func(ctx context.Context) error {
+			return migrate.Ready(ctx, db)
+		},
+		Metrics: counters,
+		Limiter: httputil.NewLimiter(time.Minute, 4096),
+	})
+
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+	}
+
 	stopCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	store := &profile.Postgres{DB: db}
+
 	cleanupDone := make(chan struct{})
 	go func() {
 		defer close(cleanupDone)
@@ -73,7 +107,7 @@ func main() {
 		defer ticker.Stop()
 		for {
 			ctx, cancel := context.WithTimeout(stopCtx, 5*time.Second)
-			err := store.PurgeExpiredSessions(ctx)
+			err := profileStore.PurgeExpiredSessions(ctx)
 			cancel()
 			if err != nil && stopCtx.Err() == nil {
 				log.Print("Expired session cleanup failed")
@@ -85,6 +119,7 @@ func main() {
 			}
 		}
 	}()
+
 	log.Print("DariQ API listening on ", addr)
 	serveErr := make(chan error, 1)
 	go func() {

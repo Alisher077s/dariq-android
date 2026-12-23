@@ -1,0 +1,22 @@
+{
+  "operations": [
+    {
+      "operationId": "7dd20927-1f69-4bf6-bca8-3bcd46eaf334",
+      "entityType": "schedule",
+      "entityId": "a11ca360-a6e8-43ea-919c-72ecb77d8e1b",
+      "baseVersion": 0,
+      "deleted": false,
+      "payload": {
+        "medicineId": "93f37a2a-62f8-47c1-8933-e2cc986174aa",
+        "dosageText": "Тестовая запись",
+        "hour": 9,
+        "minute": 0,
+        "weekdays": [1],
+        "startDate": "2026-12-21",
+        "endDate": null,
+        "enabled": true,
+        "zoneId": "Asia/Almaty"
+      }
+    }
+  ]
+}

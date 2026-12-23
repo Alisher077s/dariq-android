@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -259,7 +260,7 @@ private fun WeeklyActivity(logs: List<DoseLog>) {
         logs.count { Instant.ofEpochMilli(it.scheduledAt).atZone(zone).toLocalDate() == day }
     }
     val max = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
-    val weekday = DateTimeFormatter.ofPattern("EEE", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+    val weekday = DateTimeFormatter.ofPattern("EEE", LocalConfiguration.current.locales[0])
     Card(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(tr("Отметки за 7 дней"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
