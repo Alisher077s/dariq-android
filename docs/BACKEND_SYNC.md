@@ -42,7 +42,147 @@ sequenceDiagram
 - Даты `startDate`/`endDate`: `YYYY-MM-DD`, `endDate >= startDate` или `null`.
 - Часовой пояс `zoneId`: валидный IANA TZ (например, `Asia/Almaty`).
 
-## 4. Примеры запросов (синтетические данные)
+## 4. Примеры JSON (синтетические данные)
+
+### Создание препарата (`medicine`)
+```json
+{
+  "operationId": "11111111-1111-4111-8111-111111111111",
+  "entityType": "medicine",
+  "entityId": "93f37a2a-62f8-47c1-8933-e2cc986174aa",
+  "baseVersion": 0,
+  "deleted": false,
+  "payload": {
+    "sourceMedicineId": "fda-synth-001",
+    "name": "Example Relief",
+    "generic": "SyntheticCompound"
+  }
+}
+```
+
+### Создание расписания (`schedule`)
+```json
+{
+  "operationId": "7dd20927-1f69-4bf6-bca8-3bcd46eaf334",
+  "entityType": "schedule",
+  "entityId": "a11ca360-a6e8-43ea-919c-72ecb77d8e1b",
+  "baseVersion": 0,
+  "deleted": false,
+  "payload": {
+    "medicineId": "93f37a2a-62f8-47c1-8933-e2cc986174aa",
+    "dosageText": "Тестовая запись",
+    "hour": 9,
+    "minute": 0,
+    "weekdays": [1],
+    "startDate": "2026-12-21",
+    "endDate": null,
+    "enabled": true,
+    "zoneId": "Asia/Almaty"
+  }
+}
+```
+
+### Запись приёма (`doseLog`)
+```json
+{
+  "operationId": "22222222-2222-4222-8222-222222222222",
+  "entityType": "doseLog",
+  "entityId": "33333333-3333-4333-8333-333333333333",
+  "baseVersion": 0,
+  "deleted": false,
+  "payload": {
+    "scheduleId": "a11ca360-a6e8-43ea-919c-72ecb77d8e1b",
+    "scheduledAt": "2026-12-22T04:00:00Z",
+    "actualTakenAt": "2026-12-22T04:03:00Z",
+    "status": "taken"
+  }
+}
+```
+
+### Ответ при конфликте версий
+```json
+{
+  "results": [
+    {
+      "operationId": "44444444-4444-4444-8444-444444444444",
+      "entityType": "schedule",
+      "entityId": "a11ca360-a6e8-43ea-919c-72ecb77d8e1b",
+      "status": "conflict",
+      "code": "VERSION_CONFLICT",
+      "error": "version conflict",
+      "serverVersion": 2,
+      "serverDeleted": false,
+      "serverPayload": {
+        "medicineId": "93f37a2a-62f8-47c1-8933-e2cc986174aa",
+        "dosageText": "Updated by device 1",
+        "hour": 9,
+        "minute": 30,
+        "weekdays": [1, 3],
+        "startDate": "2026-12-21",
+        "endDate": null,
+        "enabled": true,
+        "zoneId": "Asia/Almaty"
+      }
+    }
+  ]
+}
+```
+
+### Ответ при повторной отправке (`operationId` replay)
+```json
+{
+  "results": [
+    {
+      "operationId": "7dd20927-1f69-4bf6-bca8-3bcd46eaf334",
+      "entityType": "schedule",
+      "entityId": "a11ca360-a6e8-43ea-919c-72ecb77d8e1b",
+      "status": "applied",
+      "version": 1,
+      "seq": 2,
+      "replayed": true
+    }
+  ]
+}
+```
+
+### Получение изменений (`GET /api/v1/sync/changes?cursor=...&limit=50`)
+```json
+{
+  "changes": [
+    {
+      "seq": 2,
+      "entityType": "schedule",
+      "entityId": "a11ca360-a6e8-43ea-919c-72ecb77d8e1b",
+      "version": 1,
+      "deleted": false,
+      "payload": {
+        "medicineId": "93f37a2a-62f8-47c1-8933-e2cc986174aa",
+        "dosageText": "Тестовая запись",
+        "hour": 9,
+        "minute": 0,
+        "weekdays": [1],
+        "startDate": "2026-12-21",
+        "endDate": null,
+        "enabled": true,
+        "zoneId": "Asia/Almaty"
+      },
+      "changedAt": "2026-12-23T12:00:00Z"
+    }
+  ],
+  "nextCursor": "<opaque-hmac-cursor>",
+  "hasMore": false
+}
+```
+
+### Отзыв согласия и удаление облачных данных (`PUT /api/v1/sync/consent`)
+```json
+{
+  "enabled": false,
+  "deleteCloudData": true
+}
+```
+
+## 5. Примеры вызовов curl
 
 ```sh
 # 1. Включить согласие на облачную синхронизацию
@@ -68,7 +208,7 @@ curl -X PUT http://127.0.0.1:8080/api/v1/sync/consent \
   -d '{"enabled":false,"deleteCloudData":true}'
 ```
 
-## 5. Предлагаемые патчи для зон коллег (не вносились без согласования)
+## 6. Предлагаемые патчи для зон коллег (не вносились без согласования)
 
 Чтобы не перезаписывать работу команды, файлы Android-клиента оставлены нетронутыми. Рекомендуемые шаги:
 
