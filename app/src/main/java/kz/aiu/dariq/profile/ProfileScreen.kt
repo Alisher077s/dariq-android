@@ -33,11 +33,9 @@ import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.data.DoseLog
 import kz.aiu.dariq.data.Medicine
 import kz.aiu.dariq.data.ScheduleRow
-import kz.aiu.dariq.reminders.nextOccurrence
 import kz.aiu.dariq.tr
 import kz.aiu.dariq.design.DariqActionButton
 import kz.aiu.dariq.design.BrandGradient
-import java.time.ZonedDateTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -109,9 +107,12 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                         }
                         OutlinedButton(onClick = { vm.clearError(); mode = "edit" }) { Text(tr("Редактировать профиль")) }
                         Text(tr("Сегодня"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        val next = schedules.filter { it.schedule.enabled }.minByOrNull {
-                            nextOccurrence(it.schedule.hour, it.schedule.minute, ZonedDateTime.now())
-                        }
+                        // Weekdays and start/end dates decide the next intake, not only the time of day.
+                        val now = Instant.now()
+                        val upcoming = schedules.mapNotNull { row ->
+                            kz.aiu.dariq.domain.OccurrenceCalculator.next(row.schedule.rule(), now)?.let { row to it }
+                        }.minByOrNull { it.second }
+                        val next = upcoming?.first
                         if (next == null) {
                             Text(tr("Выберите препарат и подтвердите расписание, чтобы увидеть личный график."))
                             Button(onClick = openSearch) { Text(tr("Найти препарат")) }
@@ -120,7 +121,7 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                                 shape = RoundedCornerShape(22.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(tr("Следующий приём"), style = MaterialTheme.typography.labelLarge)
-                                    val at = nextOccurrence(next.schedule.hour, next.schedule.minute, ZonedDateTime.now())
+                                    val at = upcoming!!.second.toEpochMilli()
                                     Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at)),
                                         style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                                     Text(next.medicineName, style = MaterialTheme.typography.titleLarge)

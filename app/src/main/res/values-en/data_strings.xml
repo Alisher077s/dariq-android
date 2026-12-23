@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="data_000" formatted="false">Days of the week</string>
+  <string name="data_001" formatted="false">Start date (YYYY-MM-DD)</string>
+  <string name="data_002" formatted="false">End date, optional</string>
+  <string name="data_003" formatted="false">Choose at least one day of the week.</string>
+  <string name="data_004" formatted="false">The end date is before the start date.</string>
+  <string name="data_005" formatted="false">Check the date format: YYYY-MM-DD.</string>
+  <string name="data_006" formatted="false">until %s</string>
+  <string name="data_007" formatted="false">Dose history will be kept.</string>
+  <string name="data_008" formatted="false">Not marked</string>
+  <string name="data_009" formatted="false">Scheduled</string>
+  <string name="data_010" formatted="false">Waiting for a mark</string>
+  <string name="data_011" formatted="false">Marked at %s</string>
+  <string name="data_012" formatted="false">This week: taken %1$d, skipped %2$d, not marked %3$d</string>
+  <string name="data_013" formatted="false">Schedule adherence: %d%%</string>
+  <string name="data_014" formatted="false">Next dose: %s</string>
+  <string name="data_015" formatted="false">Exact reminders are not allowed. A reminder may arrive late.</string>
+  <string name="data_016" formatted="false">Allow exact reminders</string>
+  <string name="data_017" formatted="false">Notifications are turned off in Android settings.</string>
+  <string name="data_018" formatted="false">Open settings</string>
+  <string name="data_019" formatted="false">Cloud sync</string>
+  <string name="data_020" formatted="false">Off. Data stays on this device only.</string>
+  <string name="data_021" formatted="false">Waiting to upload: %d</string>
+  <string name="data_022" formatted="false">Synced</string>
+  <string name="data_023" formatted="false">No connection to the server. Changes are saved and will be sent later.</string>
+  <string name="data_024" formatted="false">Session expired. Sign in again; local data is kept.</string>
+  <string name="data_025" formatted="false">Sync error. Try again later.</string>
+  <string name="data_026" formatted="false">Turn on sync</string>
+  <string name="data_027" formatted="false">Turn off</string>
+  <string name="data_028" formatted="false">Turn off and delete cloud data</string>
+  <string name="data_029" formatted="false">Sync now</string>
+  <string name="data_030" formatted="false">Version conflict: the record was changed on another device.</string>
+  <string name="data_031" formatted="false">Keep my version</string>
+  <string name="data_032" formatted="false">Use the server version</string>
+  <string name="data_033" formatted="false">I allow sending my medicines, schedules and dose history to the DariQ server to sync my devices.</string>
+  <string name="data_034" formatted="false">Too many OpenFDA requests. Showing cached data.</string>
+  <string name="data_035" formatted="false">Saving…</string>
+  <string name="data_036" formatted="false">Some changes were rejected by the server.</string>
+  <string name="data_037" formatted="false">No connection to the server. Showing data saved on this device.</string>
+  <string name="data_038" formatted="false">Enter the regimen and dosage prescribed by a specialist. The app does not calculate doses.</string>
+</resources>
