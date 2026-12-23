@@ -56,13 +56,15 @@ API documentation:
 https://open.fda.gov/
 
 ### Backend API
-Planned backend:
-- Python
-- FastAPI
-- PostgreSQL
-- JWT Authentication
+Implemented backend (`backend/`):
+- Go 1.24+ HTTP REST API (`net/http`)
+- PostgreSQL 16/17 (`pgx/v5`) with versioned SQL migrations (`backend/migrations/001`–`005`)
+- Opaque Bearer session tokens (SHA-256 hashed in `sessions`, 12h TTL)
+- Argon2id password hashing and AES-256-GCM encrypted payloads bound to owner/record
+- Explicit cloud sync consent (`user_sync_state`) separate from profile `shareHealth`
+- Idempotent batch sync (`POST /api/v1/sync`) and cursor-paginated change log (`GET /api/v1/sync/changes`)
 
-Responsible for user accounts and cloud synchronization.
+Responsible for user accounts, profiles, personal medicines, favorites, schedules, dose history, and cloud synchronization.
 
 ## 4. Offline-First Strategy
 
@@ -108,8 +110,9 @@ Room Database / OpenFDA API / Backend API
 | Background Tasks | WorkManager |
 | Precise Reminders | AlarmManager |
 | External Data | OpenFDA |
-| Backend | FastAPI |
-| Cloud Database | PostgreSQL |
+| Backend | Go (REST API, `net/http`) |
+| Cloud Database | PostgreSQL (`pgx/v5`) |
+| Backend Auth | Opaque Bearer sessions + Argon2id + AES-256-GCM |
 
 ## 8. Security and Reliability
 

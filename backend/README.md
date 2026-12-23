@@ -1,12 +1,38 @@
-# DariQ profile service
+# DariQ Backend Service
 
-Go HTTP API for registration, sessions, profiles and the administrator panel. PostgreSQL stores encrypted profile payloads, password hashes, session hashes and audit events.
+Go HTTP REST API and PostgreSQL backend for registration, sessions, profiles, personal medicines, favorites, medication schedules, dose history, administrator auditing, and offline-first Room synchronization.
+
+Full OpenAPI specification: [`openapi.yaml`](openapi.yaml).
+Synchronization protocol and team integration guide: [`../docs/BACKEND_SYNC.md`](../docs/BACKEND_SYNC.md).
+
+## Architecture
+
+```text
+backend/
+  cmd/api/              HTTP server entrypoint, TLS checks, graceful shutdown, session cleanup
+  cmd/migrate/          Transactional schema migration CLI
+  cmd/create-admin/     One-shot admin account creation CLI (never promotes existing users)
+  migrations/           Embedded SQL migrations 001..005 (never edit already-applied migrations)
+  internal/config/      PostgreSQL connection pool settings and HKDF-derived encryption keys
+  internal/crypto/      Versioned AES-256-GCM envelope cipher bound to (userID, entityType, entityID)
+  internal/httputil/    Strict JSON decoding, UUID validation, bounded rate limiter, error helpers
+  internal/metrics/     Lock-free non-PII operational counters
+  internal/migrate/     Shared migration runner with advisory lock and readiness check
+  internal/health/      /readyz probe handler with bounded timeout
+  internal/profile/     Auth (Argon2id + opaque sessions), profiles, admin panel, audit events
+  internal/medicine/    Personal medicine snapshot model, validation, and REST handlers
+  internal/favorite/    Favorite model, validation, and REST handlers
+  internal/schedule/    Schedule model, ISO weekday/date/timezone validation, and REST handlers
+  internal/doselog/     Dose log model, status validation, filters, and REST handlers
+  internal/sync/        Consent, HMAC owner-bound cursors, transactional batch sync & change log
+  internal/server/      Unified HTTP router wiring all routes and probes
+```
 
 ## Local development
 
-Requirements are Go 1.24+ and PostgreSQL. The optional Compose file starts a local database.
+Requirements: Go 1.24+ and PostgreSQL 16/17. The optional Compose file starts a local PostgreSQL 17 instance.
 
-From the repository root, set a database password and create a profile key. Keep the key in a secure secret store if the database will be reused.
+From the repository root:
 
 ```sh
 export DARIQ_DB_PASSWORD="$(openssl rand -hex 24)"
@@ -18,9 +44,14 @@ go run ./cmd/migrate
 go run ./cmd/api
 ```
 
-The default listener is `127.0.0.1:8080`. The Android debug build reaches it from the standard emulator at `10.0.2.2:8080`. A physical device needs a reachable HTTPS endpoint. Release builds take `-PDARIQ_API_BASE_URL=https://your-host` and disable cleartext traffic. An empty release URL disables profile requests.
+Optional dedicated encryption keys (otherwise distinct domain-separated subkeys are derived automatically from `DARIQ_PROFILE_KEY`):
 
-Create an administrator in a separate terminal with the same database and key environment. Use a unique password of 12–128 bytes. Existing accounts are never promoted by this command.
+- `DARIQ_SYNC_KEY`: 32-byte base64 key for encrypting personal medicine and schedule payloads.
+- `DARIQ_CURSOR_KEY`: 32-byte base64 key for HMAC-binding sync cursors to their owner.
+
+The default listener is `127.0.0.1:8080`. The Android debug build reaches it from the standard emulator at `10.0.2.2:8080`.
+
+Create an administrator in a separate terminal with the same environment variables (password 12–128 bytes):
 
 ```sh
 export DARIQ_ADMIN_EMAIL="admin@example.test"
@@ -30,42 +61,84 @@ go run ./cmd/create-admin
 unset DARIQ_ADMIN_PASSWORD
 ```
 
-## API
+## API routes
 
-All routes are under `/api/v1`. Authenticated routes use `Authorization: Bearer <token>`.
+All routes under `/api/v1` (except `register` and `login`) require `Authorization: Bearer <token>`.
 
-| Method | Route | Access |
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/healthz` | Public | Process liveness |
+| GET | `/readyz` | Public | Database ping + latest migration version (`5`) check |
+| POST | `/api/v1/auth/register` | Public | Create user account and session |
+| POST | `/api/v1/auth/login` | Public | Authenticate user and issue session |
+| POST | `/api/v1/auth/logout` | Session | Revoke current session |
+| GET, PUT | `/api/v1/users/me` | Owner | Read/update profile (optimistic `version`) |
+| GET | `/api/v1/admin/users?offset=0` | Admin | List users (audited) |
+| GET, PUT | `/api/v1/admin/users/{id}` | Admin | Read/update user without changing consent (audited) |
+| GET | `/api/v1/admin/metrics` | Admin | Non-PII operational counters snapshot |
+| GET, PUT | `/api/v1/sync/consent` | Owner | Read/update explicit cloud sync consent (`deleteCloudData`) |
+| DELETE | `/api/v1/sync/data` | Owner | Permanently delete synced cloud records |
+| POST | `/api/v1/sync` | Owner + consent | Idempotent batch sync (max 50 ops, partial success) |
+| GET | `/api/v1/sync/changes?cursor=&limit=` | Owner + consent | Ordered change log with tombstones (`410` on expired cursor) |
+| GET, POST | `/api/v1/medicines` | Owner (+ consent on write) | List/create personal medicine snapshots |
+| GET, DELETE | `/api/v1/medicines/{id}` | Owner (+ consent on write) | Read/soft-delete medicine snapshot |
+| GET, POST | `/api/v1/favorites` | Owner (+ consent on write) | List/add favorites idempotently |
+| DELETE | `/api/v1/favorites/{id}` | Owner + consent | Soft-delete favorite |
+| GET, POST | `/api/v1/schedules` | Owner (+ consent on write) | List/create schedules (ISO weekdays 1–7, dates, `zoneId`) |
+| PATCH, DELETE | `/api/v1/schedules/{id}` | Owner + consent | Update (version check) / soft-delete preserving dose logs |
+| GET, POST | `/api/v1/dose-logs` | Owner (+ consent on write) | List filtered history / record idempotent dose events |
+
+## Migrations
+
+| Version | File | Description |
 | --- | --- | --- |
-| POST | /auth/register | Public, creates a user |
-| POST | /auth/login | Public |
-| POST | /auth/logout | Session |
-| GET, PUT | /users/me | Session owner |
-| GET | /admin/users?offset=0 | Admin |
-| GET, PUT | /admin/users/{id} | Admin |
+| 1 | `001_initial.sql` | `users`, `sessions`, `audit_events` (immutable) |
+| 2 | `002_sync_consent_and_metadata.sql` | `user_sync_state` (explicit consent, monotonic `next_seq`, `min_available_seq`) |
+| 3 | `003_medicines_and_favorites.sql` | `personal_medicines`, `favorites` with composite `(user_id, ...)` FKs |
+| 4 | `004_schedules_and_dose_logs.sql` | `schedules` (soft delete), `dose_logs` (no cascade delete, unique event index) |
+| 5 | `005_sync_operations_and_changes.sql` | `sync_operations` (idempotency), `sync_changes` (ordered snapshots/tombstones) |
 
-Updates include a `profile` object and the current `version`. A stale version returns 409. The profile contains `firstName`, `lastName`, `iin`, `medicines`, `conditions` and `shareHealth`. Health fields require explicit consent. Withdrawing consent removes those fields when the profile is saved. Administrators cannot change consent. Administrator reads and updates are audited without recording health values in the audit table.
-
-## Data boundaries
-
-The profile service stores IIN, medicines and self-reported conditions only when the user consents. IIN validation checks 12 ASCII digits only. DariQ does not verify identity or diagnose illness. Local schedules and dose logs are separated by account in Room and remain on the device. They are not automatically synced to the server. The user can explicitly copy saved medicine names into the shared profile. The earlier unscoped `dariq.db` is left untouched and is not automatically assigned to an account.
-
-Profile payloads use AES-256-GCM with the user ID as associated data. Passwords use Argon2id. Sessions are random, stored as hashes on the server, and expire after 12 hours. Android stores the session token encrypted with Android Keystore. Room databases are protected by the app sandbox and are not independently encrypted.
-
-## Deployment and limitations
-
-Use HTTPS, a private database, a managed secret store and restricted database credentials. Set `DARIQ_TLS_CERT` and `DARIQ_TLS_KEY` for direct TLS, or set `DARIQ_BEHIND_TLS_PROXY=1` only when a trusted TLS proxy actually protects the listener. Keep the profile key stable and backed up securely. Plan key rotation, database backups, retention/deletion, monitoring and recovery before production use.
-
-This is an educational implementation. Before collecting real IIN or medical data, arrange a Kazakhstan-specific privacy and security review covering consent, data location, access controls and retention. Use synthetic data for demonstrations. Rate limits are process-local and use the connection address. Configure trusted proxy and distributed rate limiting at deployment.
-
-## Tests
+Run migrations safely on clean or existing databases (protected by `pg_advisory_xact_lock`):
 
 ```sh
-go test ./...
+cd backend
+go run ./cmd/migrate
+```
+
+## Security & data boundaries
+
+- **Separate consents**: `profile.shareHealth` governs profile IIN/conditions/medicines and admin visibility. Cloud sync consent (`user_sync_state.sync_enabled`) is completely separate and defaults to `false`.
+- **Encryption at rest**: Profile payloads use AES-256-GCM bound to `user_id`. Sync payloads (`personal_medicines`, `schedules.dosageText`, `sync_changes`) use versioned AES-256-GCM (`0x01 || nonce || ct`) with length-prefixed AAD `(userID, entityType, entityID)`.
+- **No plaintext in logs or operations table**: `sync_operations.result_json` omits `serverPayload`. Audit events record only actor, subject, and action name.
+- **Composite ownership FKs**: PostgreSQL structurally forbids referencing another user's medicine or schedule.
+- **No silent overwrites**: Version conflicts return `conflict` with `serverVersion` and `serverPayload` so the user decides.
+- **Sessions**: 32 random bytes (`base64.RawURLEncoding`), SHA-256 hashed in DB, 12h TTL, revoked on logout, purged hourly.
+
+## Backups and key recovery
+
+- Back up PostgreSQL using `pg_dump --format=custom` to encrypted storage outside Git.
+- Back up `DARIQ_PROFILE_KEY` (and optional `DARIQ_SYNC_KEY` / `DARIQ_CURSOR_KEY`) in a secret manager. Losing an encryption key makes stored ciphertexts unrecoverable by design.
+- To verify recovery, restore the dump into a disposable database, configure the backed-up keys, run `go run ./cmd/migrate`, and check `GET /readyz`.
+
+## Testing
+
+```sh
+cd backend
+go fmt ./...
+go vet ./...
 go test -race ./...
 ```
 
-The HTTP tests use an in-memory store. To run the PostgreSQL integration test, set `DARIQ_TEST_DATABASE_URL` to a disposable database whose user can create and drop schemas. The test creates a random temporary schema and removes it afterward.
+To run PostgreSQL integration tests (migrations, upgrade from v1, concurrency, rollback, sync, conflicts, idempotency, ownership isolation, encryption at rest):
 
-## Operations
+```sh
+export DARIQ_TEST_DATABASE_URL="postgres://user:pass@127.0.0.1:5432/dariq_test?sslmode=disable"
+go test -v -race -count=1 ./...
+```
 
-`GET /healthz` reports process liveness. `GET /readyz` checks database access and migration version 1. The server removes expired sessions on startup and hourly, and allows up to 10 seconds for graceful shutdown on SIGINT or SIGTERM. Run migrations before starting the service.
+## Deployment & limitations
+
+- Always deploy behind HTTPS (or configure `DARIQ_TLS_CERT` and `DARIQ_TLS_KEY`).
+- Rate limits are process-local (`httputil.Limiter`); use a reverse proxy or distributed store for multi-replica deployments.
+- This is an educational implementation; use only synthetic data for demonstrations and development.
+- Refresh tokens are not yet enabled; the API keeps existing opaque 12h sessions pending coordination with the Android profile owner.

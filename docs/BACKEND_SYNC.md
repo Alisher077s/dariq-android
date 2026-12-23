@@ -1,0 +1,85 @@
+# DariQ — Протокол синхронизации и интеграция с Android
+
+Документ описывает реализованный серверный протокол синхронизации Room <-> PostgreSQL, обработку конфликтов, примеры запросов на вымышленных данных и предлагаемые патчи для зон коллег.
+
+## 1. Архитектура обмена
+
+```mermaid
+sequenceDiagram
+    participant A as Android (Room)
+    participant API as Go API (/api/v1)
+    participant DB as PostgreSQL
+    A->>API: PUT /sync/consent {enabled: true}
+    API->>DB: Lock user_sync_state, enable consent, audit event
+    A->>API: POST /sync {operations: [...]}
+    API->>DB: Per-op TX: lock user_sync_state, check operationId & baseVersion
+    DB-->>API: applied / conflict / rejected + seq
+    API-->>A: {results: [...]}
+    A->>API: GET /sync/changes?cursor=...&limit=100
+    API->>DB: Verify HMAC cursor bound to userID, read seq > cursor
+    DB-->>API: Ordered events + tombstones
+    API-->>A: {changes: [...], nextCursor, hasMore}
+```
+
+## 2. Ключевые гарантии
+
+- **Отдельное согласие**: `sync_enabled` по умолчанию `false`. Поле профиля `shareHealth` его не включает.
+- **Идемпотентность**: ключ `(user_id, operation_id)` в `sync_operations` + SHA-256 хэш содержимого (`request_hash`).
+  - Повтор с тем же телом возвращает исходный результат с `"replayed": true`.
+  - Повтор с другим телом отклоняется со статусом `"rejected"` и кодом `"OPERATION_MISMATCH"`.
+- **Порядок изменений без пропусков (`SYAN007`)**: каждая запись пользователя блокирует строку `user_sync_state` (`SELECT ... FOR UPDATE`), инкрементирует `next_seq` и добавляет событие в `sync_changes` в одной транзакции.
+- **Привязка курсора к владельцу**: курсор — `base64url([0x01][seq:8][HMAC-SHA256(key, userID + "\0" + body)])`. Чужой или подделанный курсор отклоняется с `400 CURSOR_INVALID`.
+- **Просроченный курсор**: если `cursor.seq < min_available_seq`, сервер возвращает `410 Gone` с `{"error":"cursor expired","code":"CURSOR_EXPIRED","resetRequired":true}`. Клиент должен выполнить полную повторную загрузку с пустым `cursor`.
+- **Сохранность истории при удалении расписания**: расписания используют мягкое удаление (`deleted_at`), `dose_logs` не имеют `ON DELETE CASCADE`, поэтому история приёмов не удаляется.
+- **Конфликты без молчаливой перезаписи**: при несовпадении `baseVersion` операция получает `"status": "conflict"`, `serverVersion`, `serverDeleted` и расшифрованный `serverPayload`. Клиент показывает оба варианта пользователю и повторяет отправку с актуальным `baseVersion`.
+
+## 3. Ограничения пакета (`SYAN008`)
+
+- `POST /api/v1/sync`: от 1 до 50 операций, размер тела <= 256 KiB.
+- `GET /api/v1/sync/changes`: `limit` от 1 до 200 (по умолчанию 100).
+- Статусы `doseLog`: канонические значения `taken`, `skipped`, `missed` (Android маппит `"Принято"` -> `"taken"`, `"Пропущено"` -> `"skipped"`).
+- Дни недели `weekdays`: ISO-8601 (`1` = понедельник .. `7` = воскресенье).
+- Даты `startDate`/`endDate`: `YYYY-MM-DD`, `endDate >= startDate` или `null`.
+- Часовой пояс `zoneId`: валидный IANA TZ (например, `Asia/Almaty`).
+
+## 4. Примеры запросов (синтетические данные)
+
+```sh
+# 1. Включить согласие на облачную синхронизацию
+curl -X PUT http://127.0.0.1:8080/api/v1/sync/consent \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":true}'
+
+# 2. Отправить операцию создания расписания (см. docs/team-plan/CONTRACT.md)
+curl -X POST http://127.0.0.1:8080/api/v1/sync \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @backend/testdata/sync_contract_example.json
+
+# 3. Получить изменения
+curl "http://127.0.0.1:8080/api/v1/sync/changes?limit=50" \
+  -H "Authorization: Bearer $TOKEN"
+
+# 4. Отозвать согласие и удалить облачные данные
+curl -X PUT http://127.0.0.1:8080/api/v1/sync/consent \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":false,"deleteCloudData":true}'
+```
+
+## 5. Предлагаемые патчи для зон коллег (не вносились без согласования)
+
+Чтобы не перезаписывать работу команды, файлы Android-клиента оставлены нетронутыми. Рекомендуемые шаги:
+
+1. **Саят (`data/Storage.kt`, `data/OpenFda.kt`, `reminders/Reminders.kt`, `sync/`)**:
+   - Миграция Room: добавить стабильные UUID (`remoteId` / PK), поля расписания (`weekdays`, `startDate`, `endDate`, `zoneId`, `version`, `deletedAt`) и очередь `sync_outbox`.
+   - Убрать `onDelete = ForeignKey.CASCADE` у `dose_logs` -> `schedules`, чтобы история приёма сохранялась после удаления расписания.
+   - В `OpenFda.kt`: заменить `OnConflictStrategy.IGNORE` на обновление не-пользовательских полей кэша (не затирая флаг `saved`).
+   - Маппить локальные статусы `"Принято"`/`"Пропущено"` в `"taken"`/`"skipped"` при отправке на сервер.
+2. **Алишер (`profile/ProfileViewModel.kt`, `profile/ProfileScreen.kt`)**:
+   - Сохранять безопасный кэш профиля для отображения при `restoreDeferred = true` (старт без сети).
+   - Проверить ошибки Lint в `ProfileScreen.kt` (например, чтение `LocalContext.current.resources.configuration.locales[0]`).
+   - Согласовать политику продления сессии (текущие непрозрачные токены на 12 ч или добавление rotating refresh).
+3. **Омар (Compose UI)**:
+   - Отображать состояния подключения, синхронизации, конфликта (выбор локальной или серверной версии), кнопку повтора и баннер истёкшей сессии на RU/KK/EN с существующей палитрой Material 3.
