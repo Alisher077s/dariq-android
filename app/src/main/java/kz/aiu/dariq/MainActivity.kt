@@ -44,6 +44,7 @@ import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
 import kz.aiu.dariq.ui.history.HistoryScreen
+import kz.aiu.dariq.ui.sync.SyncStatusCard
 import kz.aiu.dariq.ui.medicine.*
 import kz.aiu.dariq.ui.rememberUiFormats
 import kz.aiu.dariq.ui.schedule.ScheduleEditor
@@ -279,8 +280,10 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                     onDelete = { deleteId = it.id },
                     onOpenLibrary = { tab = 2 },
                     syncSlot = {
-                        SyncCard(sync, onCloudSync = { enabled, erase -> vm.setCloudSync(enabled, erase) },
-                            onSyncNow = { vm.syncNow() }, onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) })
+                        SyncStatusCard(sync, onEnable = { vm.setCloudSync(true) }, onSyncNow = { vm.syncNow() },
+                            onDisable = { erase -> vm.setCloudSync(false, erase) },
+                            onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) },
+                            onSignIn = { profileOpen = true })
                     })
                 4 -> HistoryScreen(history, week, weekOffset, onWeek = { vm.showWeek(it) },
                     onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) },
