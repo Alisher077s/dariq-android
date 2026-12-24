@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,7 +28,7 @@ import kz.aiu.dariq.design.Glyph
  */
 @Composable
 fun MedicineCard(medicine: Medicine, onOpen: (Medicine) -> Unit, modifier: Modifier = Modifier,
-    saved: Boolean = false, schedules: Int = 0) {
+    saved: Boolean = false, schedules: Int = 0, onRemove: (() -> Unit)? = null) {
     Card(onClick = { onOpen(medicine) }, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
@@ -48,7 +51,12 @@ fun MedicineCard(medicine: Medicine, onOpen: (Medicine) -> Unit, modifier: Modif
                     if (schedules > 0) Badge(Glyph.Clock, stringResource(R.string.med_schedules_count, schedules))
                 }
             }
-            DariqGlyph(Glyph.ChevronRight, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+            if (onRemove != null) {
+                val label = stringResource(R.string.med_remove_library) + ": " + medicine.name
+                IconButton(onClick = onRemove, modifier = Modifier.semantics { contentDescription = label }) {
+                    DariqGlyph(Glyph.Trash, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else DariqGlyph(Glyph.ChevronRight, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
         }
     }
 }

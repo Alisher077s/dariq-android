@@ -253,7 +253,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             } else when (screen.removePrefix("tab:").toIntOrNull()) {
                 0 -> JournalScreen(journal)
                 1 -> SearchScreen(search, { vm.search(it) }, { selectedId = it.id }, savedIds)
-                2 -> MedicineList(saved, "Сохранённых препаратов пока нет", { selectedId = it.id })
+                2 -> LibraryScreen(saved, schedules, onOpen = { selectedId = it.id }, onFind = { tab = 1 },
+                    onRemove = { vm.saveMedicine(it, false) })
                 3 -> ScheduleTab(schedules, nextDose, reminderStatus, sync, allowed, requestPermission,
                     onToggle = { vm.toggle(it) },
                     onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
@@ -291,13 +292,4 @@ internal fun routeDepth(route: String): Int = route.removePrefix("tab:").toIntOr
 fun SourceNotice() {
     Text(tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-fun MedicineList(medicines: List<Medicine>, empty: String, open: (Medicine) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text(tr("Мои препараты"), style = MaterialTheme.typography.headlineSmall) }
-        if (medicines.isEmpty()) item { Text(tr(empty)) }
-        items(medicines, key = { it.id }) { MedicineCard(it, open) }
-    }
 }
