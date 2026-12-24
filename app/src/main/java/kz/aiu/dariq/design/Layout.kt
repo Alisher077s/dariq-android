@@ -23,9 +23,9 @@ import kz.aiu.dariq.R
 /** Readable line length on tablets and in landscape; phones keep the full width. */
 val ContentMaxWidth: Dp = 680.dp
 
-/** Centers a screen column and limits its width on large screens. */
+/** Fills the width up to [max] and centers the column on large screens; short content stays start-aligned. */
 fun Modifier.contentWidth(max: Dp = ContentMaxWidth): Modifier =
-    this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max)
+    this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth()
 
 /** Title of a group of content. Marked as a heading so TalkBack users can jump between sections. */
 @Composable
@@ -58,7 +58,7 @@ fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? 
 fun DariqTopBar(title: String?, onBack: () -> Unit, modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {}) {
     val back = stringResource(R.string.design_back)
-    Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = back }) {
             DariqGlyph(Glyph.Back, size = 22.dp)
         }
