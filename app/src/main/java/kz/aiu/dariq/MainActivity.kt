@@ -240,33 +240,15 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 val selected = allMedicines.find { it.id == screen.removePrefix("medicine:") }
                     ?: return@AnimatedContent
                 key(selected.id) {
-                    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { TextButton(onClick = { selectedId = null }) { Text(tr("← Назад")) } }
-                        item { Text(selected.name, style = MaterialTheme.typography.headlineMedium) }
-                        item { SourceNotice() }
-                        item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { if (!signedIn) requireSignIn(medicine = selected) else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
-                                    Text(tr(if (saved.any { it.id == selected.id }) "Убрать" else "Сохранить"))
-                                }
-                                OutlinedButton(onClick = {
-                                    if (!signedIn) requireSignIn(medicine = selected, openEditor = true)
-                                    else { formMedicineId = selected.id; editingId = null; vm.resetEditor(); formOpen = true }
-                                }) { Text(tr("Расписание")) }
-                            }
-                        }
-                        listOf("Название вещества" to selected.generic, "Производитель" to selected.manufacturer,
-                            "Действующие вещества" to selected.ingredients, "Показания" to selected.indications,
-                            "Предупреждения" to selected.warnings, "Противопоказания" to selected.contraindications
-                        ).forEach { (title, value) ->
-                            item {
-                                Column {
-                                    Text(tr(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(value.ifBlank { tr("Нет данных в источнике") }, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        }
-                    }
+                    MedicineDetailsScreen(selected, saved = selected.id in savedIds,
+                        scheduleCount = schedules.count { it.schedule.medicineId == selected.id }, signedIn = signedIn,
+                        onBack = { selectedId = null },
+                        onSave = { save -> if (!signedIn) requireSignIn(medicine = selected) else vm.saveMedicine(selected, save) },
+                        onAddSchedule = {
+                            if (!signedIn) requireSignIn(medicine = selected, openEditor = true)
+                            else { formMedicineId = selected.id; editingId = null; vm.resetEditor(); formOpen = true }
+                        },
+                        onOpenSchedules = { selectedId = null; tab = 3 })
                 }
             } else when (screen.removePrefix("tab:").toIntOrNull()) {
                 0 -> JournalScreen(journal)
