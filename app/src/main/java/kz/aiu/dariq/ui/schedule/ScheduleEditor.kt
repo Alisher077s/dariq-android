@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -162,7 +163,7 @@ private fun MedicineHeader(medicine: Medicine) {
 private fun problemText(problem: FormProblem?): String? = when (problem) {
     null -> null
     FormProblem.REQUIRED -> stringResource(R.string.sched_err_dosage_empty)
-    FormProblem.TOO_LONG -> stringResource(R.string.sched_err_dosage_long, ScheduleValidation.MAX_DOSAGE)
+    FormProblem.TOO_LONG -> pluralStringResource(R.plurals.sched_err_dosage_long, ScheduleValidation.MAX_DOSAGE, ScheduleValidation.MAX_DOSAGE)
     FormProblem.DUPLICATE_TIME -> stringResource(R.string.sched_err_time_duplicate)
     FormProblem.NO_TIME -> stringResource(R.string.sched_err_time_invalid)
     FormProblem.NO_WEEKDAYS -> stringResource(R.string.sched_err_weekdays)

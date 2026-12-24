@@ -7,5 +7,8 @@
     <string name="profile_admin_loading">Loading users…</string>
     <string name="profile_email_hint">Enter the full address, e.g. name@example.com</string>
     <string name="profile_password_count">%1$d of 12 characters</string>
-    <string name="profile_day_desc">%1$s: %2$d marks</string>
+    <plurals name="profile_day_desc">
+        <item quantity="one">%1$s: %2$d mark</item>
+        <item quantity="other">%1$s: %2$d marks</item>
+    </plurals>
 </resources>

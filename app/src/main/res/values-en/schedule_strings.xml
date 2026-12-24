@@ -8,7 +8,6 @@
     <string name="sched_dosage_hint">For example: 1 tablet, as prescribed</string>
     <string name="sched_dosage_help">Enter what your specialist prescribed. DariQ does not calculate doses.</string>
     <string name="sched_err_dosage_empty">Enter the prescribed dosage.</string>
-    <string name="sched_err_dosage_long">Up to %1$d characters.</string>
     <string name="sched_times">Intake time</string>
     <string name="sched_times_help">For several intakes a day, add several times. Each becomes its own schedule.</string>
     <string name="sched_add_time">Add time</string>
@@ -74,6 +73,9 @@
     <string name="sched_rem_exact">Allow exact timing</string>
     <string name="sched_rem_note">Even with permissions, Android may delay reminders in battery saver mode.</string>
     <string name="sched_rem_ok">Reminders are on</string>
-    <string name="sched_dose_at">%1$s · %2$s</string>
     <string name="sched_pick_day">Select day %1$s</string>
+    <plurals name="sched_err_dosage_long">
+        <item quantity="one">Up to %1$d character.</item>
+        <item quantity="other">Up to %1$d characters.</item>
+    </plurals>
 </resources>

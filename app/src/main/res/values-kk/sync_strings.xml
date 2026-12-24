@@ -11,7 +11,6 @@
     <string name="sync_offline">Сервермен байланыс жоқ. Өзгерістер телефонда сақталды және кейінірек жіберіледі.</string>
     <string name="sync_session">Сессия аяқталды. Қайта кіріңіз — телефондағы деректер сақталды.</string>
     <string name="sync_error">Синхрондау сәтсіз аяқталды. Телефондағы деректер сақталды.</string>
-    <string name="sync_rejected">Сервер %1$d өзгерісті қабылдамады. Қалған деректер синхрондалды.</string>
     <string name="sync_conflict">Жазба осы телефонда да, басқа құрылғыда да өзгертілді. Нұсқаны таңдаңыз: %1$d</string>
     <string name="sync_compare">Нұсқаларды салыстыру</string>
     <string name="sync_now">Қазір синхрондау</string>
@@ -58,4 +57,8 @@
     <string name="sync_none">Жоқ</string>
     <string name="sync_changed">Өзгеше</string>
     <string name="sync_row_desc">%1$s. Телефонда: %2$s. Серверде: %3$s.</string>
+    <plurals name="sync_rejected">
+        <item quantity="one">Сервер %1$d өзгерісті қабылдамады. Қалған деректер синхрондалды.</item>
+        <item quantity="other">Сервер %1$d өзгерісті қабылдамады. Қалған деректер синхрондалды.</item>
+    </plurals>
 </resources>

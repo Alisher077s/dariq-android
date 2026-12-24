@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -50,7 +51,7 @@ fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medici
         item { ScreenTitle(tr("Поиск препарата"), Modifier.contentWidth()) }
         item {
             val errorText = when {
-                problem == QueryProblem.TOO_LONG -> stringResource(R.string.med_query_too_long, MedicineUi.MAX_QUERY)
+                problem == QueryProblem.TOO_LONG -> pluralStringResource(R.plurals.med_query_too_long, MedicineUi.MAX_QUERY, MedicineUi.MAX_QUERY)
                 problem == QueryProblem.BLANK && touched -> stringResource(R.string.med_query_blank)
                 else -> null
             }

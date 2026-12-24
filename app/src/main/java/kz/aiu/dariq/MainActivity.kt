@@ -199,7 +199,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     androidx.activity.compose.BackHandler(selected != null && !settingsOpen && !profileOpen) { selectedId = null }
     androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false; clearPending() }
     // A short landscape phone needs the height for content; the decorative footer goes first.
-    val compactHeight = LocalConfiguration.current.screenHeightDp < 480
+    val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+    val compactHeight = with(androidx.compose.ui.platform.LocalDensity.current) { windowHeight.toDp() } < 480.dp
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {

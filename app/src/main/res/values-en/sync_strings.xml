@@ -11,7 +11,6 @@
     <string name="sync_offline">No connection to the server. Changes are saved on the phone and will be sent later.</string>
     <string name="sync_session">Session expired. Sign in again — data on the phone is kept.</string>
     <string name="sync_error">Sync failed. Data on the phone is kept.</string>
-    <string name="sync_rejected">The server rejected %1$d changes. Other data is synced.</string>
     <string name="sync_conflict">A record was changed on this phone and on another device. Choose a version: %1$d</string>
     <string name="sync_compare">Compare versions</string>
     <string name="sync_now">Sync now</string>
@@ -58,4 +57,8 @@
     <string name="sync_none">None</string>
     <string name="sync_changed">Differs</string>
     <string name="sync_row_desc">%1$s. On the phone: %2$s. On the server: %3$s.</string>
+    <plurals name="sync_rejected">
+        <item quantity="one">The server rejected %1$d change. Other data is synced.</item>
+        <item quantity="other">The server rejected %1$d changes. Other data is synced.</item>
+    </plurals>
 </resources>

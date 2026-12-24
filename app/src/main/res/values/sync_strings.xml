@@ -11,7 +11,6 @@
     <string name="sync_offline">Нет связи с сервером. Изменения сохранены на телефоне и будут отправлены позже.</string>
     <string name="sync_session">Сессия истекла. Войдите снова — данные на телефоне сохранены.</string>
     <string name="sync_error">Не удалось синхронизировать. Данные на телефоне сохранены.</string>
-    <string name="sync_rejected">Сервер отклонил изменений: %1$d. Остальные данные синхронизированы.</string>
     <string name="sync_conflict">Запись изменена и на этом телефоне, и на другом устройстве. Нужно выбрать версию: %1$d</string>
     <string name="sync_compare">Сравнить версии</string>
     <string name="sync_now">Синхронизировать сейчас</string>
@@ -58,4 +57,10 @@
     <string name="sync_none">Нет</string>
     <string name="sync_changed">Отличается</string>
     <string name="sync_row_desc">%1$s. На телефоне: %2$s. На сервере: %3$s.</string>
+    <plurals name="sync_rejected">
+        <item quantity="one">Сервер отклонил %1$d изменение. Остальные данные синхронизированы.</item>
+        <item quantity="few">Сервер отклонил %1$d изменения. Остальные данные синхронизированы.</item>
+        <item quantity="many">Сервер отклонил %1$d изменений. Остальные данные синхронизированы.</item>
+        <item quantity="other">Сервер отклонил %1$d изменения. Остальные данные синхронизированы.</item>
+    </plurals>
 </resources>

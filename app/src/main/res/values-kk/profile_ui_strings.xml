@@ -7,5 +7,8 @@
     <string name="profile_admin_loading">Пайдаланушылар жүктелуде…</string>
     <string name="profile_email_hint">Мекенжайды толық енгізіңіз, мысалы name@example.com</string>
     <string name="profile_password_count">12 таңбаның %1$d</string>
-    <string name="profile_day_desc">%1$s: %2$d белгі</string>
+    <plurals name="profile_day_desc">
+        <item quantity="one">%1$s: %2$d белгі</item>
+        <item quantity="other">%1$s: %2$d белгі</item>
+    </plurals>
 </resources>

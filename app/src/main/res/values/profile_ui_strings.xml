@@ -7,5 +7,10 @@
     <string name="profile_admin_loading">Загрузка пользователей…</string>
     <string name="profile_email_hint">Введите адрес полностью, например name@example.com</string>
     <string name="profile_password_count">%1$d из 12 символов</string>
-    <string name="profile_day_desc">%1$s: отметок %2$d</string>
+    <plurals name="profile_day_desc">
+        <item quantity="one">%1$s: %2$d отметка</item>
+        <item quantity="few">%1$s: %2$d отметки</item>
+        <item quantity="many">%1$s: %2$d отметок</item>
+        <item quantity="other">%1$s: %2$d отметки</item>
+    </plurals>
 </resources>

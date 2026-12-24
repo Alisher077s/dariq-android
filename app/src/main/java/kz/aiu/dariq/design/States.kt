@@ -67,7 +67,7 @@ fun StateBlock(
 
 /** Nothing to show yet, with the action that fills the screen. */
 @Composable
-fun EmptyState(title: String, message: String? = null, modifier: Modifier = Modifier, glyph: Glyph = Glyph.Info,
+fun EmptyState(title: String, message: String?, modifier: Modifier = Modifier, glyph: Glyph = Glyph.Info,
     actionLabel: String? = null, onAction: (() -> Unit)? = null) =
     StateBlock(glyph, title, message, modifier, StateTone.Neutral, actionLabel, onAction)
 

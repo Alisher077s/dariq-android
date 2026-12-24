@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +68,7 @@ fun SyncStatusCard(sync: SyncUiState, onEnable: () -> Unit, onSyncNow: () -> Uni
         SyncPhase.OFFLINE -> stringResource(R.string.sync_offline)
         SyncPhase.SESSION_EXPIRED -> stringResource(R.string.sync_session)
         SyncPhase.CONFLICT -> stringResource(R.string.sync_conflict, sync.conflicts.size)
-        SyncPhase.ERROR -> if (sync.rejected > 0) stringResource(R.string.sync_rejected, sync.rejected) else stringResource(R.string.sync_error)
+        SyncPhase.ERROR -> if (sync.rejected > 0) pluralStringResource(R.plurals.sync_rejected, sync.rejected, sync.rejected) else stringResource(R.string.sync_error)
     }
 
     Card(modifier.fillMaxWidth().testTag("sync-card"), shape = RoundedCornerShape(22.dp),

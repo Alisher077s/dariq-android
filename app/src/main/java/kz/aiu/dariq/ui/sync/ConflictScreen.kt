@@ -51,7 +51,7 @@ fun ConflictScreen(conflicts: List<SyncConflict>, formats: UiFormats, onResolve:
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 DariqTopBar(stringResource(R.string.sync_conflicts_title), onClose)
                 if (conflicts.isEmpty()) {
-                    EmptyState(stringResource(R.string.sync_conflicts_done), modifier = Modifier.fillMaxSize().padding(24.dp),
+                    EmptyState(stringResource(R.string.sync_conflicts_done), null, modifier = Modifier.fillMaxSize().padding(24.dp),
                         glyph = Glyph.Check, actionLabel = stringResource(R.string.design_close), onAction = onClose)
                     return@Column
                 }

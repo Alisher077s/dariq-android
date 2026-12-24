@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -159,7 +160,7 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { vm.listUsers() }, enabled = !state.busy) { Text(tr("Обновить")) }
                         if (state.admins.isEmpty() && state.busy) LoadingState(label = stringResource(R.string.profile_admin_loading))
-                        else if (state.admins.isEmpty() && state.error == null) EmptyState(stringResource(R.string.profile_admin_empty),
+                        else if (state.admins.isEmpty() && state.error == null) EmptyState(stringResource(R.string.profile_admin_empty), null,
                             glyph = Glyph.Search)
                         state.admins.forEach { entry ->
                             Card(Modifier.fillMaxWidth().clickable(enabled = !state.busy) {
@@ -300,7 +301,7 @@ private fun WeeklyActivity(logs: List<DoseLog>) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom) {
                 days.forEachIndexed { index, day ->
-                    val description = stringResource(R.string.profile_day_desc, day.format(fullWeekday), counts[index])
+                    val description = pluralStringResource(R.plurals.profile_day_desc, counts[index], day.format(fullWeekday), counts[index])
                     Column(Modifier.clearAndSetSemantics { contentDescription = description },
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(counts[index].toString(), style = MaterialTheme.typography.labelSmall)

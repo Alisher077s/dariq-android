@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="med_query_hint">For example, ibuprofen or paracetamol</string>
-    <string name="med_query_too_long">The query is too long: up to %1$d characters.</string>
     <string name="med_query_blank">Enter a brand or generic name.</string>
     <string name="med_clear_query">Clear query</string>
     <string name="med_idle_title">Find a medicine</string>
@@ -38,7 +37,10 @@
     <string name="med_details_title">Medicine details</string>
     <string name="med_field_missing">OpenFDA did not return this field for this label.</string>
     <string name="med_brand">Brand name</string>
-    <string name="med_search_action">Search</string>
     <string name="med_open_schedule_count">Schedules for this medicine: %1$d</string>
     <string name="med_sign_in_hint">Sign in to save medicines and create schedules.</string>
+    <plurals name="med_query_too_long">
+        <item quantity="one">The query is too long: up to %1$d character.</item>
+        <item quantity="other">The query is too long: up to %1$d characters.</item>
+    </plurals>
 </resources>

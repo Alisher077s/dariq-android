@@ -8,7 +8,6 @@
     <string name="sched_dosage_hint">Например: 1 таблетка, как назначил врач</string>
     <string name="sched_dosage_help">Введите то, что назначил специалист. DariQ не рассчитывает дозу.</string>
     <string name="sched_err_dosage_empty">Укажите дозировку из назначения.</string>
-    <string name="sched_err_dosage_long">Не более %1$d символов.</string>
     <string name="sched_times">Время приёма</string>
     <string name="sched_times_help">Для нескольких приёмов в день добавьте несколько значений времени. Каждое станет отдельным расписанием.</string>
     <string name="sched_add_time">Добавить время</string>
@@ -74,6 +73,11 @@
     <string name="sched_rem_exact">Разрешить точное время</string>
     <string name="sched_rem_note">Даже с разрешениями Android может задерживать напоминания в режиме энергосбережения.</string>
     <string name="sched_rem_ok">Напоминания включены</string>
-    <string name="sched_dose_at">%1$s · %2$s</string>
     <string name="sched_pick_day">Выбрать день %1$s</string>
+    <plurals name="sched_err_dosage_long">
+        <item quantity="one">Не более %1$d символа.</item>
+        <item quantity="few">Не более %1$d символов.</item>
+        <item quantity="many">Не более %1$d символов.</item>
+        <item quantity="other">Не более %1$d символа.</item>
+    </plurals>
 </resources>

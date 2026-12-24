@@ -8,7 +8,6 @@
     <string name="sched_dosage_hint">Мысалы: дәрігер тағайындағандай 1 таблетка</string>
     <string name="sched_dosage_help">Маман тағайындағанды енгізіңіз. DariQ дозаны есептемейді.</string>
     <string name="sched_err_dosage_empty">Тағайындалған дозаны көрсетіңіз.</string>
-    <string name="sched_err_dosage_long">%1$d таңбадан аспауы керек.</string>
     <string name="sched_times">Қабылдау уақыты</string>
     <string name="sched_times_help">Күніне бірнеше қабылдау үшін бірнеше уақыт қосыңыз. Әрқайсысы жеке кесте болады.</string>
     <string name="sched_add_time">Уақыт қосу</string>
@@ -74,6 +73,9 @@
     <string name="sched_rem_exact">Нақты уақытқа рұқсат беру</string>
     <string name="sched_rem_note">Рұқсат болса да, Android қуат үнемдеу режимінде еске салуды кешіктіруі мүмкін.</string>
     <string name="sched_rem_ok">Еске салу қосулы</string>
-    <string name="sched_dose_at">%1$s · %2$s</string>
     <string name="sched_pick_day">%1$s күнін таңдау</string>
+    <plurals name="sched_err_dosage_long">
+        <item quantity="one">%1$d таңбадан аспауы керек.</item>
+        <item quantity="other">%1$d таңбадан аспауы керек.</item>
+    </plurals>
 </resources>
