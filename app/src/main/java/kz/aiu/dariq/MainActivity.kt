@@ -41,6 +41,7 @@ import kz.aiu.dariq.design.*
 import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
+import kz.aiu.dariq.ui.medicine.*
 import kz.aiu.dariq.ui.theme.DariQTheme
 import java.text.DateFormat
 import java.util.Date
@@ -136,6 +137,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     val allMedicines = remember(stored, search.results, heldMedicine) {
         (stored + search.results + listOfNotNull(heldMedicine)).distinctBy { it.id }
     }
+    val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
     val selected = allMedicines.find { it.id == selectedId }
     val formMedicine = allMedicines.find { it.id == formMedicineId }
     val editing = schedules.find { it.schedule.id == editingId }?.schedule
@@ -268,7 +270,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 }
             } else when (screen.removePrefix("tab:").toIntOrNull()) {
                 0 -> JournalScreen(journal)
-                1 -> SearchPage(search, { vm.search(it) }, { selectedId = it.id })
+                1 -> SearchScreen(search, { vm.search(it) }, { selectedId = it.id }, savedIds)
                 2 -> MedicineList(saved, "Сохранённых препаратов пока нет", { selectedId = it.id })
                 3 -> ScheduleTab(schedules, nextDose, reminderStatus, sync, allowed, requestPermission,
                     onToggle = { vm.toggle(it) },
@@ -310,24 +312,6 @@ fun SourceNotice() {
 }
 
 @Composable
-fun SearchPage(state: SearchState, search: (String) -> Unit, open: (Medicine) -> Unit) {
-    var query by rememberSaveable { mutableStateOf(state.query) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text(tr("Поиск препарата"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
-        item {
-            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text(tr("Название или вещество")) }, singleLine = true)
-        }
-        item { DariqActionButton(tr("Найти в OpenFDA"), { search(query) },
-            Modifier.fillMaxWidth(), enabled = query.isNotBlank() && !state.loading, loading = state.loading) }
-        item { SourceNotice() }
-        if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        state.message?.let { item { Text(tr(it), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-        items(state.results, key = { it.id }) { MedicineCard(it, open) }
-    }
-}
-
-@Composable
 fun MedicineList(medicines: List<Medicine>, empty: String, open: (Medicine) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(tr("Мои препараты"), style = MaterialTheme.typography.headlineSmall) }
@@ -335,15 +319,3 @@ fun MedicineList(medicines: List<Medicine>, empty: String, open: (Medicine) -> U
         items(medicines, key = { it.id }) { MedicineCard(it, open) }
     }
 }
-
-@Composable
-fun MedicineCard(medicine: Medicine, open: (Medicine) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { open(medicine) }, shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(medicine.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            if (medicine.generic.isNotBlank()) Text(medicine.generic, style = MaterialTheme.typography.bodyMedium)
-            if (medicine.manufacturer.isNotBlank()) Text(medicine.manufacturer, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
