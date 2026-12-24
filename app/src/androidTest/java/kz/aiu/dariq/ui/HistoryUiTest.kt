@@ -56,8 +56,10 @@ class HistoryUiTest {
     @Test fun unmarkedDoseCanBeMarked() {
         val marks = mutableListOf<Pair<String, DoseStatus>>()
         show(items) { item, status -> marks += item.entry.scheduleId to status }
-        compose.onNodeWithContentDescription(str(R.string.hist_mark_taken_desc, "Тестовый препарат c",
-            UiFormats(java.util.Locale.getDefault(), zone).time(at(2, 9)))).performScrollTo().performClick()
+        val desc = str(R.string.hist_mark_taken_desc, "Тестовый препарат c", UiFormats(java.util.Locale.getDefault(), zone).time(at(2, 9)))
+        // The record may be outside the lazy list's composed window, so scroll the list to it first.
+        compose.onNodeWithTag("history-screen").performScrollToNode(hasContentDescription(desc))
+        compose.onNodeWithContentDescription(desc).performClick()
         assertEquals(listOf("c" to DoseStatus.TAKEN), marks)
     }
 

@@ -58,7 +58,8 @@ class JournalUiTest {
         show(listOf(article(1, bookmarked = true), article(2)))
         compose.onNodeWithText(tr("Сохранённое")).performScrollTo().performClick()
         compose.onNodeWithText("Тестовый материал 2").assertDoesNotExist()
-        compose.onNodeWithText("Тестовый материал 1").performClick()
+        // Tap the title itself: the bookmark toggle sits in the middle of the small card.
+        compose.onNodeWithText("Тестовый материал 1", useUnmergedTree = true).performClick()
         compose.onNodeWithText(str(R.string.journal_reader_title)).assertIsDisplayed()
         compose.onNode(hasText("Тестовый материал 1") and isHeading()).assertExists()
     }
