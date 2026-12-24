@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_admin_confirm_title">Сохранить изменения пользователя?</string>
+    <string name="profile_admin_confirm_text">Изменение чужого профиля записывается в журнал аудита вместе с вашим именем.</string>
+    <string name="profile_admin_confirm">Сохранить</string>
+    <string name="profile_admin_empty">Пользователи не найдены.</string>
+    <string name="profile_admin_loading">Загрузка пользователей…</string>
+    <string name="profile_email_hint">Введите адрес полностью, например name@example.com</string>
+    <string name="profile_password_count">%1$d из 12 символов</string>
+    <string name="profile_day_desc">%1$s: отметок %2$d</string>
+</resources>
