@@ -28,12 +28,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kz.aiu.dariq.data.*
@@ -214,6 +216,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 HeaderIcon(true, tr("Профиль")) { profileOpen = true }
                 HeaderIcon(false, tr("Настройки")) { settingsOpen = true; profileOpen = false }
             }
+            val routeState = rememberSaveableStateHolder()
             val route = when {
                 profileOpen -> "profile"
                 settingsOpen -> "settings"
@@ -228,6 +231,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                     (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { sign * it / 14 }) togetherWith
                         (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -sign * it / 14 })
                 }, label = "DariQ navigation") { screen ->
+            // Each route keeps its own saved state (typed text, scroll) while another route is shown.
+            routeState.SaveableStateProvider(screen) {
             if (screen == "profile") {
                 ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false; clearPending() },
                     openSearch = { profileOpen = false; tab = 1; selectedId = null },
@@ -238,7 +243,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 }
             } else if (screen.startsWith("medicine:")) {
                 val selected = allMedicines.find { it.id == screen.removePrefix("medicine:") }
-                    ?: return@AnimatedContent
+                    // Route is only "medicine:" while the label exists; this guards the exit animation frame.
+                    ?: return@SaveableStateProvider
                 key(selected.id) {
                     MedicineDetailsScreen(selected, saved = selected.id in savedIds,
                         scheduleCount = schedules.count { it.schedule.medicineId == selected.id }, signedIn = signedIn,
@@ -264,6 +270,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                     onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) })
                 4 -> HistoryTab(history, week, onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) })
                 else -> Unit
+            }
             }
             }
         }

@@ -38,7 +38,6 @@
     <string name="med_details_title">Дәрі туралы мәлімет</string>
     <string name="med_field_missing">OpenFDA бұл нұсқаулық үшін осы өрісті қайтармады.</string>
     <string name="med_brand">Сауда атауы</string>
-    <string name="med_unavailable">Бұл дәрі енді қолжетімсіз. Іздеуді қайталаңыз.</string>
     <string name="med_search_action">Іздеу</string>
     <string name="med_open_schedule_count">Осы дәріге арналған кестелер: %1$d</string>
     <string name="med_sign_in_hint">Дәрілерді сақтау және кесте құру үшін кіріңіз.</string>

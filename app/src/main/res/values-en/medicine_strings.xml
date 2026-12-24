@@ -38,7 +38,6 @@
     <string name="med_details_title">Medicine details</string>
     <string name="med_field_missing">OpenFDA did not return this field for this label.</string>
     <string name="med_brand">Brand name</string>
-    <string name="med_unavailable">This medicine is no longer available. Search again.</string>
     <string name="med_search_action">Search</string>
     <string name="med_open_schedule_count">Schedules for this medicine: %1$d</string>
     <string name="med_sign_in_hint">Sign in to save medicines and create schedules.</string>
