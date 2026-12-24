@@ -47,8 +47,6 @@ import kz.aiu.dariq.ui.schedule.ScheduleEditor
 import kz.aiu.dariq.ui.schedule.ScheduleScreen
 import kz.aiu.dariq.ui.sync.SyncStatusCard
 import kz.aiu.dariq.ui.theme.DariQTheme
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -58,13 +56,15 @@ import java.time.LocalTime
  * Renders screens with fictional data and saves PNGs for the report. It runs only when asked:
  * `-Pandroid.testInstrumentationRunnerArguments.screenshots=true`. Files go to the app's
  * files/screenshots folder on the device and are pulled with `adb exec-out run-as`.
+ *
+ * Without the argument the test returns at once and logs that it did nothing. A JUnit
+ * assumption would be cleaner, but the Gradle connected runner reports skipped assumptions as
+ * failures, which would break `connectedDebugAndroidTest`.
  */
 class ScreenshotTour {
     @get:Rule val compose = createComposeRule()
 
-    @Before fun onlyWhenRequested() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("screenshots") == "true")
-    }
+    private val requested = InstrumentationRegistry.getArguments().getString("screenshots") == "true"
 
     private fun save(name: String, node: SemanticsNodeInteraction = compose.onRoot()) {
         compose.waitForIdle()
@@ -109,6 +109,10 @@ class ScreenshotTour {
         today.minusDays(today.dayOfWeek.value - 1L).plusDays(6), zone)
 
     @Test fun tour() {
+        if (!requested) {
+            android.util.Log.i("ScreenshotTour", "Skipped: pass screenshots=true to render screenshots")
+            return
+        }
         compose.setContent {
             DariQTheme(darkTheme = dark) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

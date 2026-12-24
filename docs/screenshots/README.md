@@ -33,5 +33,5 @@ adb shell am instrument -w -e class kz.aiu.dariq.ui.ScreenshotTour -e screenshot
 adb exec-out run-as kz.aiu.dariq cat files/screenshots/01_journal.png > docs/screenshots/01_journal.png
 ```
 
-`ScreenshotTour` is skipped unless the `screenshots=true` argument is passed, so it does not run
-in the normal `connectedDebugAndroidTest` suite.
+Without the `screenshots=true` argument `ScreenshotTour` returns at once (and logs that it was
+skipped), so the normal `connectedDebugAndroidTest` run does not render or save anything.
