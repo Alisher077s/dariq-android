@@ -44,7 +44,9 @@ import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
 import kz.aiu.dariq.ui.medicine.*
+import kz.aiu.dariq.ui.rememberUiFormats
 import kz.aiu.dariq.ui.schedule.ScheduleEditor
+import kz.aiu.dariq.ui.schedule.ScheduleScreen
 import kz.aiu.dariq.ui.theme.DariQTheme
 import java.text.DateFormat
 import java.util.Date
@@ -58,7 +60,13 @@ class MainActivity : ComponentActivity() {
     private val journal: JournalViewModel by viewModels()
     private val profile: ProfileViewModel by viewModels()
     private var notificationAllowed by mutableStateOf(false)
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { notificationAllowed = it }
+    // True after the user refused the runtime permission; the UI then points to system settings.
+    private var notificationDenied by mutableStateOf(false)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationAllowed = it
+        notificationDenied = !it
+        vm.refreshReminderStatus()
+    }
     override fun onResume() {
         super.onResume()
         notificationAllowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
@@ -91,7 +99,7 @@ class MainActivity : ComponentActivity() {
                             AppPreferences.save(this@MainActivity, language, theme)
                             appearance = theme
                             if (languageChanged) recreate()
-                        }) {
+                        }, permissionDenied = notificationDenied) {
                             if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                     }
@@ -103,7 +111,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit, requestPermission: () -> Unit) {
+fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit,
+    permissionDenied: Boolean = false, requestPermission: () -> Unit) {
     val search by vm.search.collectAsState()
     val stored by vm.medicines.collectAsState(initial = emptyList())
     val saved by vm.saved.collectAsState(initial = emptyList())
@@ -262,13 +271,15 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 1 -> SearchScreen(search, { vm.search(it) }, { selectedId = it.id }, savedIds)
                 2 -> LibraryScreen(saved, schedules, onOpen = { selectedId = it.id }, onFind = { tab = 1 },
                     onRemove = { vm.saveMedicine(it, false) })
-                3 -> ScheduleTab(schedules, nextDose, reminderStatus, sync, allowed, requestPermission,
+                3 -> ScheduleScreen(schedules, nextDose, reminderStatus, permissionDenied, requestPermission,
                     onToggle = { vm.toggle(it) },
                     onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
                     onDelete = { deleteId = it.id },
-                    onCloudSync = { enabled, erase -> vm.setCloudSync(enabled, erase) },
-                    onSyncNow = { vm.syncNow() },
-                    onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) })
+                    onOpenLibrary = { tab = 2 },
+                    syncSlot = {
+                        SyncCard(sync, onCloudSync = { enabled, erase -> vm.setCloudSync(enabled, erase) },
+                            onSyncNow = { vm.syncNow() }, onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) })
+                    })
                 4 -> HistoryTab(history, week, onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) })
                 else -> Unit
             }
@@ -284,21 +295,14 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             else vm.saveSchedules(formMedicine, inputs)
         }
     }
-    deleteId?.let { id ->
-        AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(tr("Удалить расписание?")) },
-            text = { Text(tr("История приёма сохранится.")) },
-            confirmButton = { TextButton(onClick = {
-                schedules.find { it.schedule.id == id }?.let { vm.delete(it.schedule) }; deleteId = null
-            }) { Text(tr("Удалить")) } },
-            dismissButton = { TextButton(onClick = { deleteId = null }) { Text(tr("Отмена")) } })
+    schedules.find { it.schedule.id == deleteId }?.let { row ->
+        val formats = rememberUiFormats()
+        ConfirmationDialog(stringResource(R.string.sched_delete_title),
+            stringResource(R.string.sched_delete_text, row.medicineName, formats.time(row.schedule.hour, row.schedule.minute)),
+            stringResource(R.string.sched_delete), onConfirm = { vm.delete(row.schedule); deleteId = null },
+            onDismiss = { deleteId = null })
     }
 }
 
 /** Order of routes for the transition direction: tabs left to right, then nested screens. */
 internal fun routeDepth(route: String): Int = route.removePrefix("tab:").toIntOrNull() ?: 10
-
-@Composable
-fun SourceNotice() {
-    Text(tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста."),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
