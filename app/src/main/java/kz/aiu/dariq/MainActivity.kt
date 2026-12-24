@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -124,11 +125,30 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     // Offline start: the last server-confirmed account keeps access to its own local data.
     var localAccount by rememberSaveable { mutableStateOf(false) }
     val signedIn = profileState.user != null || localAccount
-    val allMedicines = (stored + search.results).distinctBy { it.id }
+    // What a guest wanted before being sent to sign in: a tab, or the schedule editor for a medicine.
+    var pendingTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingEditor by rememberSaveable { mutableStateOf(false) }
+    // Signing in switches the database and clears search results; keep the chosen label in memory.
+    var heldMedicine by remember { mutableStateOf<Medicine?>(null) }
+    // The account whose sign-in was already handled, so rotation does not navigate again.
+    var handledUser by rememberSaveable { mutableStateOf<String?>(null) }
+    val allMedicines = remember(stored, search.results, heldMedicine) {
+        (stored + search.results + listOfNotNull(heldMedicine)).distinctBy { it.id }
+    }
     val selected = allMedicines.find { it.id == selectedId }
     val formMedicine = allMedicines.find { it.id == formMedicineId }
     val editing = schedules.find { it.schedule.id == editingId }?.schedule
     val snackbar = remember { SnackbarHostState() }
+    fun clearPending() { pendingTab = null; pendingMedicineId = null; pendingEditor = false }
+    fun requireSignIn(tabAfter: Int? = null, medicine: Medicine? = null, openEditor: Boolean = false) {
+        pendingTab = tabAfter
+        pendingMedicineId = medicine?.id
+        pendingEditor = openEditor
+        if (medicine != null) heldMedicine = medicine
+        settingsOpen = false
+        profileOpen = true
+    }
     LaunchedEffect(profileState.user?.id, profileState.restoring, profileState.restoreDeferred) {
         if (profileState.restoring) return@LaunchedEffect
         if (profileState.restoreDeferred && profileState.user == null) {
@@ -140,28 +160,43 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             return@LaunchedEffect
         }
         localAccount = false
-        vm.switchOwner(profileState.user?.id)
-        if (profileState.user != null) profileOpen = true
-        else { tab = 0; selectedId = null }
+        val userId = profileState.user?.id
+        vm.switchOwner(userId)
+        if (userId == handledUser) return@LaunchedEffect
+        handledUser = userId
+        if (userId != null) {
+            // Continue what the guest started; otherwise stay where the user is.
+            val medicineId = pendingMedicineId
+            val nextTab = pendingTab
+            if (medicineId != null) {
+                tab = 1; selectedId = medicineId; profileOpen = false
+                if (pendingEditor) { formMedicineId = medicineId; editingId = null; vm.resetEditor(); formOpen = true }
+            } else if (nextTab != null) {
+                tab = nextTab; selectedId = null; profileOpen = false
+            }
+            clearPending()
+        } else { tab = 0; selectedId = null; clearPending(); heldMedicine = null }
     }
     LaunchedEffect(feedback) {
         feedback?.let { snackbar.showSnackbar(translate(context, it)); vm.clearFeedback() }
     }
     androidx.activity.compose.BackHandler(settingsOpen && !profileOpen) { settingsOpen = false }
     androidx.activity.compose.BackHandler(selected != null && !settingsOpen && !profileOpen) { selectedId = null }
-    androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false }
+    androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false; clearPending() }
+    // A short landscape phone needs the height for content; the decorative footer goes first.
+    val compactHeight = LocalConfiguration.current.screenHeightDp < 480
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             Column {
-                DariqFooter()
+                if (!compactHeight) DariqFooter()
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
                         val active = tab == i && selected == null && !settingsOpen && !profileOpen
                         NavigationBarItem(selected = active,
                             onClick = {
-                                if (i >= 2 && !signedIn) profileOpen = true
-                                else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false }
+                                if (i >= 2 && !signedIn) requireSignIn(tabAfter = i)
+                                else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false; clearPending() }
                             },
                             icon = { NavigationIcon(i, active) },
                             label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
@@ -185,11 +220,14 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             }
             AnimatedContent(targetState = route, modifier = Modifier.weight(1f),
                 transitionSpec = {
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 16 }) togetherWith
-                        (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -it / 16 })
+                    // Tabs slide in the direction of the bar; nested screens come from the right and leave to it.
+                    val forward = routeDepth(targetState) >= routeDepth(initialState)
+                    val sign = if (forward) 1 else -1
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { sign * it / 14 }) togetherWith
+                        (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -sign * it / 14 })
                 }, label = "DariQ navigation") { screen ->
             if (screen == "profile") {
-                ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false },
+                ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false; clearPending() },
                     openSearch = { profileOpen = false; tab = 1; selectedId = null },
                     openSchedule = { profileOpen = false; tab = 3; selectedId = null })
             } else if (screen == "settings") {
@@ -206,11 +244,11 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                         item { SourceNotice() }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { if (!signedIn) profileOpen = true else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
+                                Button(onClick = { if (!signedIn) requireSignIn(medicine = selected) else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
                                     Text(tr(if (saved.any { it.id == selected.id }) "Убрать" else "Сохранить"))
                                 }
                                 OutlinedButton(onClick = {
-                                    if (!signedIn) profileOpen = true
+                                    if (!signedIn) requireSignIn(medicine = selected, openEditor = true)
                                     else { formMedicineId = selected.id; editingId = null; vm.resetEditor(); formOpen = true }
                                 }) { Text(tr("Расписание")) }
                             }
@@ -261,6 +299,9 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             dismissButton = { TextButton(onClick = { deleteId = null }) { Text(tr("Отмена")) } })
     }
 }
+
+/** Order of routes for the transition direction: tabs left to right, then nested screens. */
+internal fun routeDepth(route: String): Int = route.removePrefix("tab:").toIntOrNull() ?: 10
 
 @Composable
 fun SourceNotice() {
