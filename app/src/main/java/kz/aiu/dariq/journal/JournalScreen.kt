@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,6 +18,11 @@ import kz.aiu.dariq.tr
 import kz.aiu.dariq.design.JournalHero
 import kz.aiu.dariq.design.DariqRefreshButton
 import kz.aiu.dariq.design.LoadingCard
+import kz.aiu.dariq.design.EmptyState
+import kz.aiu.dariq.design.ErrorState
+import kz.aiu.dariq.design.Glyph
+import kz.aiu.dariq.design.NoticeBanner
+import kz.aiu.dariq.design.StateTone
 
 @Composable
 fun JournalScreen(vm: JournalViewModel) {
@@ -57,18 +63,37 @@ fun JournalScreen(vm: JournalViewModel) {
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (sync.failed) tr("Нет обновления · показан кэш") else if (sync.updatedAt > 0)
+                Text(if (sync.updatedAt > 0)
                     stringResource(R.string.journal_updated, articleDate(sync.updatedAt)) else tr("Ещё не обновлялось"),
                     modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 DariqRefreshButton(sync.loading, vm::refresh)
             }
         }
+        if (sync.failedSources.isNotEmpty() && !sync.loading) item(key = "partial") {
+            NoticeBanner(stringResource(R.string.journal_partial, sync.failedSources.joinToString(", ")),
+                Modifier.testTag("journal-partial"), Glyph.CloudOff, StateTone.Warning)
+        }
+        if (sync.failed && articles.isNotEmpty() && !sync.loading) item(key = "offline") {
+            NoticeBanner(stringResource(R.string.journal_offline), Modifier.testTag("journal-offline"), Glyph.CloudOff,
+                StateTone.Warning, stringResource(R.string.design_retry), vm::refresh)
+        }
         if (sync.loading) item { if (filtered.isEmpty()) LoadingCard() else LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        if (filtered.isEmpty() && !sync.loading) item {
-            Text(tr(if (category == "Сохранённое") "Сохраните материал, чтобы читать его офлайн."
-                else "Материалов пока нет. Подключитесь к сети и обновите журнал."),
-                style = MaterialTheme.typography.bodyLarge)
+        if (filtered.isEmpty() && !sync.loading) item(key = "empty") {
+            val saved = category == "Сохранённое"
+            when {
+                articles.isEmpty() && sync.failed -> ErrorState(stringResource(R.string.journal_failed_message), vm::refresh,
+                    Modifier.testTag("journal-error"), title = stringResource(R.string.journal_failed_title))
+                saved && query.isBlank() && source == null -> EmptyState(stringResource(R.string.journal_saved_empty_title),
+                    tr("Сохраните материал, чтобы читать его офлайн."), Modifier.testTag("journal-empty"), Glyph.Bookmark)
+                articles.isEmpty() -> EmptyState(stringResource(R.string.journal_empty_title),
+                    tr("Материалов пока нет. Подключитесь к сети и обновите журнал."), Modifier.testTag("journal-empty"),
+                    Glyph.CloudOff, stringResource(R.string.design_retry), vm::refresh)
+                else -> EmptyState(stringResource(R.string.journal_no_match_title), stringResource(R.string.journal_no_match_message),
+                    Modifier.testTag("journal-empty"), Glyph.Search, stringResource(R.string.journal_reset_filters)) {
+                    category = "Все"; source = null; query = ""; limit = 12
+                }
+            }
         }
         items(filtered.take(limit), key = { it.link }) { article ->
             val featured = article.link == filtered.firstOrNull()?.link && category != "Сохранённое"

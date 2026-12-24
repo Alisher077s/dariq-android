@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 
+/** Outcome of one refresh: whether any source answered, and which sources failed (cache kept for them). */
+data class JournalRefresh(val updated: Boolean, val failedSources: List<String>)
+
 class JournalRepository(private val context: Context) {
     private val dao = JournalDatabase.get(context).journal()
     private val client = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS)
@@ -38,10 +41,13 @@ class JournalRepository(private val context: Context) {
         }
     }
 
-    suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun refresh(): JournalRefresh = withContext(Dispatchers.IO) {
         lock.withLock {
             var success = false
+            val failed = LinkedHashSet<String>()
+            val answered = HashSet<String>()
             for (feed in JournalFeeds.all) {
+                var fed = false
                 try {
                     client.newCall(Request.Builder().url(feed.url).build()).execute().use { response ->
                         if (response.isSuccessful) {
@@ -55,13 +61,16 @@ class JournalRepository(private val context: Context) {
                                 }
                             }
                             success = true
+                            fed = true
                         }
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (_: Exception) { /* Continue with other sources and retain cached articles. */ }
+                if (fed) answered += feed.source else failed += feed.source
             }
             if (success) prefs.edit { putLong("last_success", System.currentTimeMillis()) }
-            success
+            // A source with several feeds counts as failed only if none of its feeds answered.
+            JournalRefresh(success, failed.filter { it !in answered })
         }
     }
 

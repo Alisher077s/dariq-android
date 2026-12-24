@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
-data class JournalSyncState(val loading: Boolean = false, val failed: Boolean = false, val updatedAt: Long = 0)
+/** [failedSources] lists sources that did not answer while others did; their cached articles stay. */
+data class JournalSyncState(val loading: Boolean = false, val failed: Boolean = false, val updatedAt: Long = 0,
+    val failedSources: List<String> = emptyList())
 
 class JournalViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = JournalRepository(app)
@@ -26,8 +28,9 @@ class JournalViewModel(app: Application) : AndroidViewModel(app) {
         if (mutableSync.value.loading) return
         mutableSync.value = JournalSyncState(true, false, repository.lastUpdated)
         viewModelScope.launch {
-            val success = repository.refresh()
-            mutableSync.value = JournalSyncState(false, !success, repository.lastUpdated)
+            val result = repository.refresh()
+            mutableSync.value = JournalSyncState(false, !result.updated, repository.lastUpdated,
+                if (result.updated) result.failedSources else emptyList())
         }
     }
     fun bookmark(article: Article) {
