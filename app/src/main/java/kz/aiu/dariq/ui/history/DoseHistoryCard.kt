@@ -80,8 +80,9 @@ fun DoseHistoryCard(item: HistoryItem, formats: UiFormats, onMark: (HistoryItem,
                         Text(stringResource(R.string.hist_marked_at, formats.time(it)), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    // Under the text, so long medicine names keep the full width.
+                    DoseStatusBadge(item.entry.state, Modifier.padding(top = 4.dp))
                 }
-                DoseStatusBadge(item.entry.state)
             }
             if (item.entry.state == DoseState.DUE || item.entry.state == DoseState.UNMARKED) {
                 val takenDesc = stringResource(R.string.hist_mark_taken_desc, name, time)

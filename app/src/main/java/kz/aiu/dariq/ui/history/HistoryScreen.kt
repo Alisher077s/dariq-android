@@ -121,11 +121,7 @@ private fun DaySummaryCard(history: List<HistoryItem>, day: LocalDate, formats: 
             Text(stringResource(R.string.hist_day_summary, formats.weekdayDate(day)), Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer)
-            Text(listOf(stringResource(R.string.hist_count_taken, summary.taken),
-                stringResource(R.string.hist_count_skipped, summary.skipped),
-                stringResource(R.string.hist_count_missed, summary.missed),
-                stringResource(R.string.hist_count_unmarked, summary.unmarked),
-                stringResource(R.string.hist_count_planned, summary.upcoming)).joinToString(" · "),
+            Text(countsLine(summary.taken, summary.skipped, summary.missed, summary.unmarked, summary.upcoming),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
     }

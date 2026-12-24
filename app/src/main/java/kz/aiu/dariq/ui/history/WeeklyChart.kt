@@ -69,9 +69,7 @@ fun WeeklyStatsCard(summary: PeriodSummary?, offset: Int, formats: UiFormats, on
             }
             WeeklyChart(summary, formats)
             Legend()
-            Text(listOf(stringResource(R.string.hist_count_taken, summary.taken), stringResource(R.string.hist_count_skipped, summary.skipped),
-                stringResource(R.string.hist_count_missed, summary.missed), stringResource(R.string.hist_count_unmarked, summary.unmarked),
-                stringResource(R.string.hist_count_planned, summary.days.sumOf { it.upcoming })).joinToString(" · "),
+            Text(countsLine(summary.taken, summary.skipped, summary.missed, summary.unmarked, summary.days.sumOf { it.upcoming }),
                 style = MaterialTheme.typography.bodyMedium)
             Text(summary.adherencePercent?.let { stringResource(R.string.stats_adherence, it) } ?: stringResource(R.string.stats_no_due),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = if (summary.adherencePercent != null) FontWeight.SemiBold else null,
@@ -124,6 +122,15 @@ private fun WeeklyChart(summary: PeriodSummary, formats: UiFormats) {
         }
     }
 }
+
+/** Totals as text. Taken is always shown; other states only when they occurred, so the line stays short. */
+@Composable
+internal fun countsLine(taken: Int, skipped: Int, missed: Int, unmarked: Int, upcoming: Int): String =
+    listOf(R.string.hist_count_taken to taken, R.string.hist_count_skipped to skipped, R.string.hist_count_missed to missed,
+        R.string.hist_count_unmarked to unmarked, R.string.hist_count_planned to upcoming)
+        .filterIndexed { index, (_, count) -> index == 0 || count > 0 }
+        .map { (id, count) -> stringResource(id, count) }
+        .joinToString(" · ")
 
 @Composable
 private fun dayDescription(day: DaySummary, formats: UiFormats): String = stringResource(R.string.stats_day_desc,
