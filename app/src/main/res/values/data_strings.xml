@@ -1,43 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Schedule, history and sync states (Sayat). Russian text is also the tr() lookup key in UiStrings.kt. -->
 <resources>
-  <string name="data_000" formatted="false">Дни недели</string>
-  <string name="data_001" formatted="false">Дата начала (ГГГГ-ММ-ДД)</string>
-  <string name="data_002" formatted="false">Дата окончания, необязательно</string>
-  <string name="data_003" formatted="false">Выберите хотя бы один день недели.</string>
-  <string name="data_004" formatted="false">Дата окончания раньше даты начала.</string>
-  <string name="data_005" formatted="false">Проверьте формат даты: ГГГГ-ММ-ДД.</string>
-  <string name="data_006" formatted="false">до %s</string>
-  <string name="data_007" formatted="false">История приёма сохранится.</string>
-  <string name="data_008" formatted="false">Не отмечено</string>
-  <string name="data_009" formatted="false">Запланировано</string>
-  <string name="data_010" formatted="false">Ожидает отметки</string>
-  <string name="data_011" formatted="false">Отмечено в %s</string>
-  <string name="data_012" formatted="false">За неделю: принято %1$d, пропущено %2$d, не отмечено %3$d</string>
-  <string name="data_013" formatted="false">Соблюдение графика: %d%%</string>
-  <string name="data_014" formatted="false">Следующий приём: %s</string>
-  <string name="data_015" formatted="false">Точные напоминания недоступны. Напоминание может прийти с опозданием.</string>
-  <string name="data_016" formatted="false">Разрешить точные напоминания</string>
-  <string name="data_017" formatted="false">Уведомления отключены в настройках Android.</string>
-  <string name="data_018" formatted="false">Открыть настройки</string>
-  <string name="data_019" formatted="false">Облачная синхронизация</string>
-  <string name="data_020" formatted="false">Выключена. Данные хранятся только на этом устройстве.</string>
-  <string name="data_021" formatted="false">Ожидает отправки: %d</string>
-  <string name="data_022" formatted="false">Синхронизировано</string>
   <string name="data_023" formatted="false">Нет связи с сервером. Изменения сохранены и будут отправлены позже.</string>
   <string name="data_024" formatted="false">Сессия истекла. Войдите снова — локальные данные сохранены.</string>
   <string name="data_025" formatted="false">Ошибка синхронизации. Повторите позже.</string>
-  <string name="data_026" formatted="false">Включить синхронизацию</string>
-  <string name="data_027" formatted="false">Выключить</string>
-  <string name="data_028" formatted="false">Выключить и удалить данные в облаке</string>
-  <string name="data_029" formatted="false">Синхронизировать сейчас</string>
-  <string name="data_030" formatted="false">Конфликт версий: запись изменена на другом устройстве.</string>
-  <string name="data_031" formatted="false">Оставить мою версию</string>
-  <string name="data_032" formatted="false">Взять версию с сервера</string>
-  <string name="data_033" formatted="false">Разрешаю передавать мои препараты, расписания и историю приёма на сервер DariQ для синхронизации моих устройств.</string>
   <string name="data_034" formatted="false">Слишком много запросов к OpenFDA. Показаны данные из кэша.</string>
-  <string name="data_035" formatted="false">Сохранение…</string>
-  <string name="data_036" formatted="false">Некоторые изменения отклонены сервером.</string>
-  <string name="data_037" formatted="false">Нет связи с сервером. Показаны данные, сохранённые на устройстве.</string>
-  <string name="data_038" formatted="false">Введите схему и дозировку, назначенные специалистом. Приложение не рассчитывает дозу.</string>
 </resources>

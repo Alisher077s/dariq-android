@@ -1,6 +1,5 @@
 <resources>
     <string name="design_loading">Loading…</string>
-    <string name="design_cover">Article cover</string>
     <string name="design_retry">Retry</string>
     <string name="design_back">Back</string>
     <string name="design_cancel">Cancel</string>

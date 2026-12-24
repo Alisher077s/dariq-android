@@ -1,6 +1,5 @@
 <resources>
     <string name="design_loading">Жүктелуде…</string>
-    <string name="design_cover">Материал мұқабасы</string>
     <string name="design_retry">Қайталау</string>
     <string name="design_back">Артқа</string>
     <string name="design_cancel">Бас тарту</string>

@@ -1,6 +1,5 @@
 <resources>
     <string name="design_loading">Загрузка…</string>
-    <string name="design_cover">Обложка материала</string>
     <string name="design_retry">Повторить</string>
     <string name="design_back">Назад</string>
     <string name="design_cancel">Отмена</string>
