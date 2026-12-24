@@ -62,7 +62,8 @@ fun JournalScreen(vm: JournalViewModel) {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(if (sync.updatedAt > 0)
                     stringResource(R.string.journal_updated, articleDate(sync.updatedAt)) else tr("Ещё не обновлялось"),
                     modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
