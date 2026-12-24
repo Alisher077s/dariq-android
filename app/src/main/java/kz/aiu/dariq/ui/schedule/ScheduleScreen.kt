@@ -57,6 +57,9 @@ fun ScheduleScreen(
     val selectedDay = LocalDate.parse(day)
     val (active, disabled) = remember(schedules, today) { ScheduleUi.split(schedules, today) }
     val plan = remember(schedules, selectedDay, formats.zone) { ScheduleUi.dayPlan(schedules, selectedDay, formats.zone) }
+    // Deleting asks first; the id survives rotation and the dialog closes if the schedule disappears.
+    var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    val askDelete: (Schedule) -> Unit = { pendingDelete = it.id }
     LazyColumn(modifier.fillMaxSize().testTag("schedule-screen"), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle(stringResource(R.string.sched_screen_title), Modifier.contentWidth()) }
@@ -92,15 +95,21 @@ fun ScheduleScreen(
         } else {
             if (active.isNotEmpty()) item { SectionHeader(stringResource(R.string.sched_active), Modifier.contentWidth()) }
             items(active, key = { it.schedule.id }) { row ->
-                ScheduleCard(row, today, formats, onToggle, onEdit, onDelete, Modifier.contentWidth().animateItem())
+                ScheduleCard(row, today, formats, onToggle, onEdit, askDelete, Modifier.contentWidth().animateItem())
             }
             if (disabled.isNotEmpty()) item {
                 SectionHeader(stringResource(R.string.sched_disabled_section), Modifier.contentWidth().padding(top = 8.dp))
             }
             items(disabled, key = { it.schedule.id }) { row ->
-                ScheduleCard(row, today, formats, onToggle, onEdit, onDelete, Modifier.contentWidth().animateItem())
+                ScheduleCard(row, today, formats, onToggle, onEdit, askDelete, Modifier.contentWidth().animateItem())
             }
         }
+    }
+    schedules.find { it.schedule.id == pendingDelete }?.let { row ->
+        ConfirmationDialog(stringResource(R.string.sched_delete_title),
+            stringResource(R.string.sched_delete_text, row.medicineName, formats.time(row.schedule.hour, row.schedule.minute)),
+            stringResource(R.string.sched_delete), onConfirm = { pendingDelete = null; onDelete(row.schedule) },
+            onDismiss = { pendingDelete = null })
     }
 }
 

@@ -46,7 +46,6 @@ import kz.aiu.dariq.reminders.Reminders
 import kz.aiu.dariq.ui.history.HistoryScreen
 import kz.aiu.dariq.ui.sync.SyncStatusCard
 import kz.aiu.dariq.ui.medicine.*
-import kz.aiu.dariq.ui.rememberUiFormats
 import kz.aiu.dariq.ui.schedule.ScheduleEditor
 import kz.aiu.dariq.ui.schedule.ScheduleScreen
 import kz.aiu.dariq.ui.theme.DariQTheme
@@ -137,7 +136,6 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var formMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
     var formOpen by rememberSaveable { mutableStateOf(false) }
-    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     // Offline start: the last server-confirmed account keeps access to its own local data.
     var localAccount by rememberSaveable { mutableStateOf(false) }
     val signedIn = profileState.user != null || localAccount
@@ -277,7 +275,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 3 -> ScheduleScreen(schedules, nextDose, reminderStatus, permissionDenied, requestPermission,
                     onToggle = { vm.toggle(it) },
                     onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
-                    onDelete = { deleteId = it.id },
+                    onDelete = { vm.delete(it) },
                     onOpenLibrary = { tab = 2 },
                     syncSlot = {
                         SyncStatusCard(sync, onEnable = { vm.setCloudSync(true) }, onSyncNow = { vm.syncNow() },
@@ -301,13 +299,6 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             if (editing != null) vm.saveSchedule(formMedicine, inputs.single(), editing.id)
             else vm.saveSchedules(formMedicine, inputs)
         }
-    }
-    schedules.find { it.schedule.id == deleteId }?.let { row ->
-        val formats = rememberUiFormats()
-        ConfirmationDialog(stringResource(R.string.sched_delete_title),
-            stringResource(R.string.sched_delete_text, row.medicineName, formats.time(row.schedule.hour, row.schedule.minute)),
-            stringResource(R.string.sched_delete), onConfirm = { vm.delete(row.schedule); deleteId = null },
-            onDismiss = { deleteId = null })
     }
 }
 
