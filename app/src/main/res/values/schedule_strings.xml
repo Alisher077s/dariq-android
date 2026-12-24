@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sched_new_title">Новое расписание</string>
+    <string name="sched_edit_title">Изменить расписание</string>
+    <string name="sched_save">Сохранить</string>
+    <string name="sched_close">Закрыть без сохранения</string>
+    <string name="sched_dosage_label">Дозировка по назначению</string>
+    <string name="sched_dosage_hint">Например: 1 таблетка, как назначил врач</string>
+    <string name="sched_dosage_help">Введите то, что назначил специалист. DariQ не рассчитывает дозу.</string>
+    <string name="sched_err_dosage_empty">Укажите дозировку из назначения.</string>
+    <string name="sched_err_dosage_long">Не более %1$d символов.</string>
+    <string name="sched_times">Время приёма</string>
+    <string name="sched_times_help">Для нескольких приёмов в день добавьте несколько значений времени. Каждое станет отдельным расписанием.</string>
+    <string name="sched_add_time">Добавить время</string>
+    <string name="sched_remove_time">Удалить время %1$s</string>
+    <string name="sched_change_time">Изменить время %1$s</string>
+    <string name="sched_err_time_duplicate">Это время уже выбрано.</string>
+    <string name="sched_err_time_invalid">Выберите корректное время.</string>
+    <string name="sched_pick_time">Выберите время</string>
+    <string name="sched_weekdays">Дни недели</string>
+    <string name="sched_every_day">Каждый день</string>
+    <string name="sched_workdays">Будни</string>
+    <string name="sched_err_weekdays">Выберите хотя бы один день.</string>
+    <string name="sched_period">Период</string>
+    <string name="sched_start">Дата начала</string>
+    <string name="sched_end">Дата окончания</string>
+    <string name="sched_no_end">Бессрочно</string>
+    <string name="sched_no_end_help">Расписание действует, пока вы его не отключите.</string>
+    <string name="sched_choose_date">Выберите дату</string>
+    <string name="sched_err_end_before">Дата окончания раньше даты начала.</string>
+    <string name="sched_enabled">Напоминания включены</string>
+    <string name="sched_enabled_help">Отключённое расписание сохраняется, но не напоминает.</string>
+    <string name="sched_save_failed">Не удалось сохранить. Введённые данные сохранены в форме — повторите попытку.</string>
+    <string name="sched_fix_errors">Исправьте поля, отмеченные ниже.</string>
+    <string name="sched_discard_title">Закрыть без сохранения?</string>
+    <string name="sched_discard_text">Изменения в расписании будут потеряны.</string>
+    <string name="sched_discard">Не сохранять</string>
+    <string name="sched_keep_editing">Продолжить</string>
+    <string name="sched_ok">Готово</string>
+    <string name="sched_timezone">Часовой пояс: %1$s</string>
+    <string name="sched_summary_multi">Будет создано расписаний: %1$d</string>
+</resources>

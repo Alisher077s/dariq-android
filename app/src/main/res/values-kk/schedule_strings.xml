@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sched_new_title">Жаңа кесте</string>
+    <string name="sched_edit_title">Кестені өзгерту</string>
+    <string name="sched_save">Сақтау</string>
+    <string name="sched_close">Сақтамай жабу</string>
+    <string name="sched_dosage_label">Тағайындалған доза</string>
+    <string name="sched_dosage_hint">Мысалы: дәрігер тағайындағандай 1 таблетка</string>
+    <string name="sched_dosage_help">Маман тағайындағанды енгізіңіз. DariQ дозаны есептемейді.</string>
+    <string name="sched_err_dosage_empty">Тағайындалған дозаны көрсетіңіз.</string>
+    <string name="sched_err_dosage_long">%1$d таңбадан аспауы керек.</string>
+    <string name="sched_times">Қабылдау уақыты</string>
+    <string name="sched_times_help">Күніне бірнеше қабылдау үшін бірнеше уақыт қосыңыз. Әрқайсысы жеке кесте болады.</string>
+    <string name="sched_add_time">Уақыт қосу</string>
+    <string name="sched_remove_time">%1$s уақытын жою</string>
+    <string name="sched_change_time">%1$s уақытын өзгерту</string>
+    <string name="sched_err_time_duplicate">Бұл уақыт таңдалған.</string>
+    <string name="sched_err_time_invalid">Дұрыс уақытты таңдаңыз.</string>
+    <string name="sched_pick_time">Уақытты таңдаңыз</string>
+    <string name="sched_weekdays">Апта күндері</string>
+    <string name="sched_every_day">Күн сайын</string>
+    <string name="sched_workdays">Жұмыс күндері</string>
+    <string name="sched_err_weekdays">Кемінде бір күнді таңдаңыз.</string>
+    <string name="sched_period">Кезең</string>
+    <string name="sched_start">Басталу күні</string>
+    <string name="sched_end">Аяқталу күні</string>
+    <string name="sched_no_end">Мерзімсіз</string>
+    <string name="sched_no_end_help">Кесте сіз өшіргенге дейін жұмыс істейді.</string>
+    <string name="sched_choose_date">Күнді таңдаңыз</string>
+    <string name="sched_err_end_before">Аяқталу күні басталу күнінен ерте.</string>
+    <string name="sched_enabled">Еске салу қосулы</string>
+    <string name="sched_enabled_help">Өшірілген кесте сақталады, бірақ еске салмайды.</string>
+    <string name="sched_save_failed">Сақтау мүмкін болмады. Енгізілген деректер формада қалды — қайталап көріңіз.</string>
+    <string name="sched_fix_errors">Төменде белгіленген өрістерді түзетіңіз.</string>
+    <string name="sched_discard_title">Сақтамай жабу керек пе?</string>
+    <string name="sched_discard_text">Кестедегі өзгерістер жоғалады.</string>
+    <string name="sched_discard">Сақтамау</string>
+    <string name="sched_keep_editing">Жалғастыру</string>
+    <string name="sched_ok">Дайын</string>
+    <string name="sched_timezone">Уақыт белдеуі: %1$s</string>
+    <string name="sched_summary_multi">Құрылатын кестелер: %1$d</string>
+</resources>
