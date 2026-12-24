@@ -20,20 +20,13 @@ import kz.aiu.dariq.data.Medicine
 import kz.aiu.dariq.data.Schedule
 import kz.aiu.dariq.data.ScheduleInput
 import kz.aiu.dariq.data.ScheduleRow
-import kz.aiu.dariq.domain.DoseState
-import kz.aiu.dariq.domain.DoseStatus
-import kz.aiu.dariq.domain.PeriodSummary
 import kz.aiu.dariq.domain.ScheduleError
 import kz.aiu.dariq.domain.Weekdays
 import kz.aiu.dariq.reminders.ReminderStatus
 import kz.aiu.dariq.sync.SyncPhase
 import kz.aiu.dariq.sync.SyncUiState
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -42,14 +35,6 @@ import java.util.Locale
 
 @Composable
 private fun locale(): Locale = LocalConfiguration.current.locales[0]
-
-@Composable
-private fun time(at: Instant): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale())
-    .format(at.atZone(ZoneId.systemDefault()))
-
-@Composable
-private fun dateTime(at: Instant): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    .withLocale(locale()).format(at.atZone(ZoneId.systemDefault()))
 
 @Composable
 fun weekdaysLabel(mask: Int): String {
@@ -100,42 +85,3 @@ fun SyncCard(sync: SyncUiState, onCloudSync: (Boolean, Boolean) -> Unit, onSyncN
     }
 }
 
-@Composable
-fun HistoryTab(history: List<HistoryItem>, week: PeriodSummary?, onMark: (HistoryItem, DoseStatus) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text(tr("История приёма"), style = MaterialTheme.typography.headlineSmall) }
-        week?.let { summary ->
-            item {
-                Card {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(tr("За неделю: принято %1\$d, пропущено %2\$d, не отмечено %3\$d")
-                            .format(summary.taken, summary.skipped, summary.unmarked))
-                        summary.adherencePercent?.let { Text(tr("Соблюдение графика: %d%%").format(it), fontWeight = FontWeight.SemiBold) }
-                    }
-                }
-            }
-        }
-        if (history.isEmpty()) item { Text(tr("Отмеченные приёмы появятся здесь.")) }
-        items(history, key = { it.entry.scheduleId + it.entry.scheduledAt.toEpochMilli() }) { item ->
-            Card {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.medicineName.ifEmpty { tr("Препарат") }, style = MaterialTheme.typography.titleMedium)
-                    Text(dateTime(item.entry.scheduledAt) + if (item.dosage.isNotEmpty()) " · ${item.dosage}" else "")
-                    val label = when (item.entry.state) {
-                        DoseState.TAKEN -> "Принято"
-                        DoseState.SKIPPED, DoseState.MISSED -> "Пропущено"
-                        DoseState.UPCOMING -> "Запланировано"
-                        DoseState.DUE -> "Ожидает отметки"
-                        DoseState.UNMARKED -> "Не отмечено"
-                    }
-                    Text(tr(label), color = MaterialTheme.colorScheme.primary)
-                    item.entry.actualAt?.let { Text(tr("Отмечено в %s").format(time(it)), style = MaterialTheme.typography.bodySmall) }
-                    if (item.entry.state == DoseState.DUE || item.entry.state == DoseState.UNMARKED) Row {
-                        TextButton(onClick = { onMark(item, DoseStatus.TAKEN) }) { Text(tr("Принято")) }
-                        TextButton(onClick = { onMark(item, DoseStatus.SKIPPED) }) { Text(tr("Пропущено")) }
-                    }
-                }
-            }
-        }
-    }
-}

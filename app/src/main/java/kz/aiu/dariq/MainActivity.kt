@@ -43,6 +43,7 @@ import kz.aiu.dariq.design.*
 import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
+import kz.aiu.dariq.ui.history.HistoryScreen
 import kz.aiu.dariq.ui.medicine.*
 import kz.aiu.dariq.ui.rememberUiFormats
 import kz.aiu.dariq.ui.schedule.ScheduleEditor
@@ -120,6 +121,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     val logs by vm.logs.collectAsState(initial = emptyList())
     val history by vm.history.collectAsState(initial = emptyList())
     val week by vm.week.collectAsState(initial = null)
+    val weekOffset by vm.weekOffset.collectAsState()
     val nextDose by vm.nextDose.collectAsState(initial = null)
     val sync by vm.sync.collectAsState(initial = kz.aiu.dariq.sync.SyncUiState())
     val reminderStatus by vm.reminderStatus.collectAsState()
@@ -280,7 +282,9 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                         SyncCard(sync, onCloudSync = { enabled, erase -> vm.setCloudSync(enabled, erase) },
                             onSyncNow = { vm.syncNow() }, onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) })
                     })
-                4 -> HistoryTab(history, week, onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) })
+                4 -> HistoryScreen(history, week, weekOffset, onWeek = { vm.showWeek(it) },
+                    onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) },
+                    onOpenSchedule = { tab = 3 })
                 else -> Unit
             }
             }
