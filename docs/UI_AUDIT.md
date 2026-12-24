@@ -172,4 +172,58 @@ Severity: **H** blocks a real scenario, **M** visible defect, **L** polish.
 
 ## 6. Results after the work
 
-See the bottom of this file and `docs/UI_TESTING.md` for the final check results.
+Status of every issue in section 3. "Fixed" means changed in `feature/omar-compose-ui`; the
+commit subjects in `git log` name each change.
+
+| Area | Issue | Status |
+| --- | --- | --- |
+| Navigation | Sign-in from a guarded tab lost the tab | Fixed: `pendingTab` resumes it |
+| Navigation | Guest "Schedule" on a medicine lost the medicine and editor | Fixed: `pendingMedicineId`, `pendingEditor`, `heldMedicine` |
+| Navigation | Details were an inline block with a text back button | Fixed: `MedicineDetailsScreen` with `DariqTopBar` |
+| Navigation | Screen state reset on tab switch | Fixed: `SaveableStateHolder` per route |
+| Navigation | Bottom labels at 200 % font | Kept: labels are short; checked at font scale 2.0 |
+| Search | One grey message for every state | Fixed: `SearchUi` (idle, loading, results, empty, offline, 429, server, cached) with retry |
+| Search | No length limit, no blank hint, no IME action | Fixed: 80-character limit with counter, blank hint, IME Search |
+| Search | Cards without ingredients | Fixed: `MedicineCard` shows the generic name (active substance), manufacturer, saved and schedule badges; full ingredients are on the details screen |
+| Details | Flat sections, no collapse | Fixed: headings, empty-section text, collapse after 420 characters |
+| Details | Silent save | Fixed: labelled toggle and confirmation before removal |
+| Library | No search, sort, remove, empty action | Fixed: `LibraryScreen` |
+| Library | Removing with schedules unexplained | Fixed: confirmation text names the schedules |
+| Editor | Free-text time and ISO dates | Fixed: Material 3 `TimePicker`, `DatePicker`, weekday chips, indefinite switch |
+| Editor | Save button pushed off screen | Fixed: full-screen dialog with top-bar Save and `imePadding` |
+| Editor | Unsaved input discarded | Fixed: discard confirmation |
+| Editor | Errors at the bottom, empty dosage silent | Fixed: errors under each field and a summary banner |
+| Editor | One time per schedule | Fixed: several times, saved in one transaction (`saveSchedules`) |
+| Schedule | No day view, enabled/disabled mixed | Fixed: day strip and sections; next dose from `OccurrenceCalculator` |
+| Schedule | Reminder warnings without hierarchy | Fixed: `ReminderBanner` with one action per problem |
+| Schedule | Delete without confirmation in the screen | Fixed: confirmation inside `ScheduleScreen` |
+| History | Status by colour only | Fixed: glyph + text badge per state |
+| History | No filter or grouping | Fixed: day picker, status filters, day headers, day summary |
+| History | Percentage without a period | Fixed: week label, week switching, percent only once an intake time has passed |
+| History | Profile 7-day bars disagree with history | Kept for Alisher's decision; bars now have spoken descriptions |
+| Profile | Error not announced, no retry | Fixed: live-region banner with retry or close |
+| Profile | Admin list states and save confirmation | Fixed: loading, empty and audit-log confirmation |
+| Profile | Session expiry not explained | Partly: sync card explains it and opens sign-in |
+| Sync | Conflict without values | Fixed: `ConflictScreen` compares fields phone vs server |
+| Sync | Status only as counts | Fixed: `SyncStatusCard` per phase with consent, retry and confirmed erase |
+| Journal | Partial source failure hidden | Fixed: `JournalRefresh.failedSources` and a banner |
+| Journal | Untranslated fallback text | Fixed |
+| Journal | Cover read for every card | Fixed: covers are decorative |
+| Localization | Raw Russian snackbars | Fixed: `translate()` at display time |
+| Localization | `%02d:%02d` times | Fixed: `UiFormats` uses the locale (12 h in English) |
+| Accessibility | Small targets, silent loading, live regions | Fixed: 48 dp rows, described loaders, live-region banners |
+| Adaptivity | No max width, footer in short landscape | Fixed: `contentWidth()` (680 dp), footer hidden below 480 dp height |
+| Lint | Template colours, redundant label | Fixed |
+
+### Checks at the end of the work
+
+| Check | Result |
+| --- | --- |
+| `./gradlew :app:assembleDebug` | passed |
+| `./gradlew :app:testDebugUnitTest` | 100 tests, 0 failures (35 new UI-logic tests) |
+| `./gradlew :app:lintDebug` | 0 errors, 28 warnings: 24 dependency/version notices, 1 AppBundleLocaleChanges, 3 UseKtx in `SecureSession.kt` and `Storage.kt` (other owners) |
+| `./gradlew :app:connectedDebugAndroidTest` (emulator API 36) | 64 tests, 0 failures (28 new UI tests); details in `docs/UI_TESTING.md` |
+
+Not done in this branch: a Navigation Compose migration (not needed, see section 2), the
+profile 7-day widget redesign (Alisher's screen), and end-to-end runs against the Go API
+(no Go or Docker on the machine used; sync UI was tested with stored conflicts).
