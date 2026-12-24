@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hist_title">Қабылдау тарихы</string>
+    <string name="hist_subtitle">Соңғы 14 күн және бүгін. Хабарландырулар мен қолданбадағы белгілер.</string>
+    <string name="hist_all_days">Барлық күндер</string>
+    <string name="hist_filter_all">Барлығы</string>
+    <string name="hist_filter_taken">Қабылданды</string>
+    <string name="hist_filter_skipped">Өткізілді</string>
+    <string name="hist_filter_open">Белгісіз</string>
+    <string name="hist_filter_planned">Жоспарланған</string>
+    <string name="hist_state_taken">Қабылданды</string>
+    <string name="hist_state_skipped">Өткізілді</string>
+    <string name="hist_state_missed">Қабылданбады</string>
+    <string name="hist_state_upcoming">Жоспарланған</string>
+    <string name="hist_state_due">Белгіні күтуде</string>
+    <string name="hist_state_unmarked">Белгіленбеген</string>
+    <string name="hist_marked_at">%1$s белгіленді</string>
+    <string name="hist_scheduled_at">%1$s уақытына белгіленген</string>
+    <string name="hist_mark_taken">Қабылданды</string>
+    <string name="hist_mark_skipped">Өткізілді</string>
+    <string name="hist_mark_taken_desc">Қабылданды деп белгілеу: %1$s, %2$s</string>
+    <string name="hist_mark_skipped_desc">Өткізілді деп белгілеу: %1$s, %2$s</string>
+    <string name="hist_unknown_medicine">Дәрі</string>
+    <string name="hist_empty_title">Әзірге жазба жоқ</string>
+    <string name="hist_empty_message">Кестелер пайда болғанда, мұнда жоспарланған қабылдаулар мен «Қабылданды», «Өткізілді» белгілері көрінеді.</string>
+    <string name="hist_empty_filter">Таңдалған сүзгіге сәйкес жазба жоқ.</string>
+    <string name="hist_day_summary">%1$s бойынша қорытынды</string>
+    <string name="hist_count_taken">Қабылданды: %1$d</string>
+    <string name="hist_count_skipped">Өткізілді: %1$d</string>
+    <string name="hist_count_missed">Қабылданбады: %1$d</string>
+    <string name="hist_count_unmarked">Белгіленбеген: %1$d</string>
+    <string name="hist_count_planned">Жоспарланған: %1$d</string>
+    <string name="hist_open_schedule">Кестені ашу</string>
+    <string name="stats_title">Апта статистикасы</string>
+    <string name="stats_period">%1$s – %2$s</string>
+    <string name="stats_prev">Алдыңғы апта</string>
+    <string name="stats_next">Келесі апта</string>
+    <string name="stats_current">Осы апта</string>
+    <string name="stats_adherence">Уақыты өткен қабылдаулардың %1$d%% қабылданды</string>
+    <string name="stats_no_due">Кемінде бір қабылдау уақыты өткенде пайыз шығады.</string>
+    <string name="stats_empty">Бұл аптада жоспарланған қабылдау жоқ.</string>
+    <string name="stats_day_desc">%1$s: жоспарланған %2$d, қабылданды %3$d, өткізілді %4$d, белгіленбеген %5$d, алда %6$d</string>
+    <string name="stats_legend_upcoming">Алда</string>
+    <string name="stats_chart_desc">Апта күндері бойынша қабылдау диаграммасы</string>
+</resources>

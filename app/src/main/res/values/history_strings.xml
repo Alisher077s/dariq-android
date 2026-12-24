@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hist_title">История приёма</string>
+    <string name="hist_subtitle">Последние 14 дней и сегодня. Отметки из уведомлений и приложения.</string>
+    <string name="hist_all_days">Все дни</string>
+    <string name="hist_filter_all">Все</string>
+    <string name="hist_filter_taken">Принято</string>
+    <string name="hist_filter_skipped">Пропущено</string>
+    <string name="hist_filter_open">Без отметки</string>
+    <string name="hist_filter_planned">Запланировано</string>
+    <string name="hist_state_taken">Принято</string>
+    <string name="hist_state_skipped">Пропущено</string>
+    <string name="hist_state_missed">Не принято</string>
+    <string name="hist_state_upcoming">Запланировано</string>
+    <string name="hist_state_due">Ожидает отметки</string>
+    <string name="hist_state_unmarked">Не отмечено</string>
+    <string name="hist_marked_at">Отмечено в %1$s</string>
+    <string name="hist_scheduled_at">Назначено на %1$s</string>
+    <string name="hist_mark_taken">Принято</string>
+    <string name="hist_mark_skipped">Пропущено</string>
+    <string name="hist_mark_taken_desc">Отметить как принято: %1$s, %2$s</string>
+    <string name="hist_mark_skipped_desc">Отметить как пропущено: %1$s, %2$s</string>
+    <string name="hist_unknown_medicine">Препарат</string>
+    <string name="hist_empty_title">Записей пока нет</string>
+    <string name="hist_empty_message">Когда появятся расписания, здесь будут видны запланированные приёмы и ваши отметки «Принято» и «Пропущено».</string>
+    <string name="hist_empty_filter">Нет записей для выбранного фильтра.</string>
+    <string name="hist_day_summary">Сводка за %1$s</string>
+    <string name="hist_count_taken">Принято: %1$d</string>
+    <string name="hist_count_skipped">Пропущено: %1$d</string>
+    <string name="hist_count_missed">Не принято: %1$d</string>
+    <string name="hist_count_unmarked">Не отмечено: %1$d</string>
+    <string name="hist_count_planned">Запланировано: %1$d</string>
+    <string name="hist_open_schedule">Открыть график</string>
+    <string name="stats_title">Статистика недели</string>
+    <string name="stats_period">%1$s – %2$s</string>
+    <string name="stats_prev">Предыдущая неделя</string>
+    <string name="stats_next">Следующая неделя</string>
+    <string name="stats_current">Эта неделя</string>
+    <string name="stats_adherence">Принято %1$d%% из приёмов, время которых уже прошло</string>
+    <string name="stats_no_due">Процент появится, когда наступит время хотя бы одного приёма.</string>
+    <string name="stats_empty">За эту неделю нет запланированных приёмов.</string>
+    <string name="stats_day_desc">%1$s: запланировано %2$d, принято %3$d, пропущено %4$d, не отмечено %5$d, впереди %6$d</string>
+    <string name="stats_legend_upcoming">Впереди</string>
+    <string name="stats_chart_desc">Диаграмма приёмов по дням недели</string>
+</resources>
