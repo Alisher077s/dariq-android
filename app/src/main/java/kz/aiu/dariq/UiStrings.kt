@@ -169,3 +169,7 @@ private val labels = mapOf(
 
 @Composable
 fun tr(text: String): String = labels[text]?.let { stringResource(it) } ?: text
+
+/** Non-composable lookup for messages shown from effects, such as snackbars. */
+fun translate(context: android.content.Context, text: String): String =
+    labels[text]?.let(context::getString) ?: text

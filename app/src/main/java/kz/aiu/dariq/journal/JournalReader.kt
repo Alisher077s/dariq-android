@@ -26,7 +26,7 @@ internal fun JournalReader(current: Article, updatedAt: Long, back: () -> Unit, 
         item { OutlinedButton(onClick = bookmark) {
             Text(tr(if (current.bookmarked) "Убрать из сохранённого" else "Сохранить офлайн"))
         } }
-        item { Text(current.summary.ifBlank { "Краткое описание отсутствует." }, style = MaterialTheme.typography.bodyLarge) }
+        item { Text(current.summary.ifBlank { tr("Краткое описание отсутствует.") }, style = MaterialTheme.typography.bodyLarge) }
         item { Button(onClick = { runCatching { uri.openUri(current.link) } }) { Text(tr("Читать в источнике ↗")) } }
     }
 }

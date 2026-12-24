@@ -145,7 +145,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
         else { tab = 0; selectedId = null }
     }
     LaunchedEffect(feedback) {
-        feedback?.let { snackbar.showSnackbar(it); vm.clearFeedback() }
+        feedback?.let { snackbar.showSnackbar(translate(context, it)); vm.clearFeedback() }
     }
     androidx.activity.compose.BackHandler(settingsOpen && !profileOpen) { settingsOpen = false }
     androidx.activity.compose.BackHandler(selected != null && !settingsOpen && !profileOpen) { selectedId = null }
