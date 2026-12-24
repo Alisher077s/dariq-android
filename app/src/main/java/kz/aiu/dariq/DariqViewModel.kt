@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.room.withTransaction
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -188,6 +189,31 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 mutableFeedback.value = "Расписание сохранено"
                 EditorState(savedId = schedule.id)
+            } catch (e: CancellationException) { throw e }
+            catch (e: ScheduleValidationException) { EditorState(errors = e.errors) }
+            catch (_: Exception) { EditorState(failed = true) }
+        }
+    }
+
+    /**
+     * Creates one schedule per intake time from the editor, in order. Uses the same editor state as
+     * [saveSchedule]; a failure keeps the dialog open with the user's input.
+     */
+    fun saveSchedules(medicine: Medicine, inputs: List<ScheduleInput>) {
+        if (inputs.size == 1) return saveSchedule(medicine, inputs.single())
+        if (mutableEditor.value.saving || inputs.isEmpty()) return
+        val account = owner.value
+        val store = LocalStore(dbFor(account))
+        mutableEditor.value = EditorState(saving = true)
+        viewModelScope.launch {
+            mutableEditor.value = try {
+                val saved = withContext(Dispatchers.IO) {
+                    store.db.withTransaction { inputs.map { store.saveSchedule(medicine, it) } }.onEach {
+                        Reminders.refresh(getApplication(), account, it)
+                    }.also { SyncScheduler.requestSync(getApplication(), account) }
+                }
+                mutableFeedback.value = "Расписание сохранено"
+                EditorState(savedId = saved.last().id)
             } catch (e: CancellationException) { throw e }
             catch (e: ScheduleValidationException) { EditorState(errors = e.errors) }
             catch (_: Exception) { EditorState(failed = true) }
