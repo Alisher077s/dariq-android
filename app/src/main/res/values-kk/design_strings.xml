@@ -1,4 +1,13 @@
 <resources>
     <string name="design_loading">Жүктелуде…</string>
     <string name="design_cover">Материал мұқабасы</string>
+    <string name="design_retry">Қайталау</string>
+    <string name="design_back">Артқа</string>
+    <string name="design_cancel">Бас тарту</string>
+    <string name="design_close">Жабу</string>
+    <string name="design_error_title">Деректерді жүктеу мүмкін болмады</string>
+    <string name="design_offline_title">Желіге қосылу жоқ</string>
+    <string name="design_offline_message">Осы құрылғыда сақталған деректер көрсетілуде.</string>
+    <string name="design_saving">Сақталуда…</string>
+    <string name="design_loading_described">Жүктелуде</string>
 </resources>

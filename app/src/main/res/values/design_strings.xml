@@ -1,4 +1,13 @@
 <resources>
     <string name="design_loading">Загрузка…</string>
     <string name="design_cover">Обложка материала</string>
+    <string name="design_retry">Повторить</string>
+    <string name="design_back">Назад</string>
+    <string name="design_cancel">Отмена</string>
+    <string name="design_close">Закрыть</string>
+    <string name="design_error_title">Не удалось загрузить данные</string>
+    <string name="design_offline_title">Нет подключения к сети</string>
+    <string name="design_offline_message">Показаны данные, сохранённые на этом устройстве.</string>
+    <string name="design_saving">Сохранение…</string>
+    <string name="design_loading_described">Идёт загрузка</string>
 </resources>

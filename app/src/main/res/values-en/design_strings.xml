@@ -1,4 +1,13 @@
 <resources>
     <string name="design_loading">Loading…</string>
     <string name="design_cover">Article cover</string>
+    <string name="design_retry">Retry</string>
+    <string name="design_back">Back</string>
+    <string name="design_cancel">Cancel</string>
+    <string name="design_close">Close</string>
+    <string name="design_error_title">Could not load data</string>
+    <string name="design_offline_title">No network connection</string>
+    <string name="design_offline_message">Showing data saved on this device.</string>
+    <string name="design_saving">Saving…</string>
+    <string name="design_loading_described">Loading in progress</string>
 </resources>
