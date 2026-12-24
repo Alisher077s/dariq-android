@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="med_query_hint">Мысалы, ibuprofen немесе paracetamol</string>
+    <string name="med_query_too_long">Сұрау тым ұзын: %1$d таңбадан аспауы керек.</string>
+    <string name="med_query_blank">Сауда немесе халықаралық атауын енгізіңіз.</string>
+    <string name="med_clear_query">Сұрауды тазарту</string>
+    <string name="med_idle_title">Дәріні табыңыз</string>
+    <string name="med_idle_message">Іздеу OpenFDA-ның ағылшын тіліндегі нұсқаулықтары бойынша жүреді. Атауын латын әрпімен енгізіңіз.</string>
+    <string name="med_empty_message">Жазылуын тексеріңіз немесе заттың халықаралық атауын қолданыңыз.</string>
+    <string name="med_offline_title">OpenFDA-мен байланыс жоқ</string>
+    <string name="med_offline_message">Интернетті тексеріп, іздеуді қайталаңыз.</string>
+    <string name="med_rate_title">Сұраулар тым көп</string>
+    <string name="med_rate_message">OpenFDA сұрауларды уақытша шектеді. Бір минут күтіп, қайталаңыз.</string>
+    <string name="med_server_title">OpenFDA жауап бермеді</string>
+    <string name="med_server_message">Сервис қате қайтарды. Сұрауды кейінірек қайталаңыз.</string>
+    <string name="med_cached_count">Құрылғыдағы кэштен: %1$d</string>
+    <string name="med_no_cache">Бұл сұрау бойынша құрылғыда сақталған дерек жоқ.</string>
+    <string name="med_results_count">Табылды: %1$d</string>
+    <string name="med_saved_badge">Кітапханада</string>
+    <string name="med_schedules_count">Кестелер: %1$d</string>
+    <string name="med_add_schedule">Кесте қосу</string>
+    <string name="med_save_library">Кітапханаға сақтау</string>
+    <string name="med_remove_library">Кітапханадан алып тастау</string>
+    <string name="med_remove_title">Кітапханадан алып тастау керек пе?</string>
+    <string name="med_remove_text_plain">Дәрі «Менің дәрілерім» тізімінен шығады. Оны іздеу арқылы қайта табуға болады.</string>
+    <string name="med_remove_text_schedules">Байланысты кестелер (%1$d) мен еске салғыштар жұмысын жалғастырады, қабылдау тарихы сақталады. Еске салуды тоқтату үшін «Кесте» бөлімінде кестені өшіріңіз немесе жойыңыз.</string>
+    <string name="med_show_more">Толық көрсету</string>
+    <string name="med_show_less">Жасыру</string>
+    <string name="med_label_section">OpenFDA нұсқаулығының мәліметтері</string>
+    <string name="med_library_search">Кітапханадан іздеу</string>
+    <string name="med_sort_name">Атауы бойынша</string>
+    <string name="med_sort_recent">Жақында жаңартылған</string>
+    <string name="med_sort_scheduled">Алдымен кестесі барлар</string>
+    <string name="med_library_empty_title">Кітапхана бос</string>
+    <string name="med_library_empty_message">Дәріні тауып, «Кітапханаға сақтау» түймесін басыңыз — оны тез ашып, кесте құра аласыз.</string>
+    <string name="med_library_no_match">Кітапханада «%1$s» сұрауына сәйкес дәрі жоқ.</string>
+    <string name="med_library_count">Сақталған: %1$d</string>
+    <string name="med_details_title">Дәрі туралы мәлімет</string>
+    <string name="med_field_missing">OpenFDA бұл нұсқаулық үшін осы өрісті қайтармады.</string>
+    <string name="med_brand">Сауда атауы</string>
+    <string name="med_unavailable">Бұл дәрі енді қолжетімсіз. Іздеуді қайталаңыз.</string>
+    <string name="med_search_action">Іздеу</string>
+    <string name="med_open_schedule_count">Осы дәріге арналған кестелер: %1$d</string>
+    <string name="med_sign_in_hint">Дәрілерді сақтау және кесте құру үшін кіріңіз.</string>
+</resources>

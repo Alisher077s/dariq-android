@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="med_query_hint">Например, ibuprofen или paracetamol</string>
+    <string name="med_query_too_long">Слишком длинный запрос: не более %1$d символов.</string>
+    <string name="med_query_blank">Введите торговое или международное название.</string>
+    <string name="med_clear_query">Очистить запрос</string>
+    <string name="med_idle_title">Найдите препарат</string>
+    <string name="med_idle_message">Поиск идёт по этикеткам OpenFDA на английском языке. Введите название латиницей.</string>
+    <string name="med_empty_message">Проверьте написание или попробуйте международное название вещества.</string>
+    <string name="med_offline_title">Нет связи с OpenFDA</string>
+    <string name="med_offline_message">Проверьте интернет и повторите поиск.</string>
+    <string name="med_rate_title">Слишком много запросов</string>
+    <string name="med_rate_message">OpenFDA временно ограничил запросы. Подождите минуту и повторите.</string>
+    <string name="med_server_title">OpenFDA не ответил</string>
+    <string name="med_server_message">Сервис вернул ошибку. Повторите запрос позже.</string>
+    <string name="med_cached_count">Из кэша на устройстве: %1$d</string>
+    <string name="med_no_cache">На устройстве нет сохранённых данных по этому запросу.</string>
+    <string name="med_results_count">Найдено: %1$d</string>
+    <string name="med_saved_badge">В библиотеке</string>
+    <string name="med_schedules_count">Расписаний: %1$d</string>
+    <string name="med_add_schedule">Добавить расписание</string>
+    <string name="med_save_library">Сохранить в библиотеку</string>
+    <string name="med_remove_library">Убрать из библиотеки</string>
+    <string name="med_remove_title">Убрать из библиотеки?</string>
+    <string name="med_remove_text_plain">Препарат исчезнет из списка «Мои препараты». Его можно снова найти в поиске.</string>
+    <string name="med_remove_text_schedules">Связанные расписания (%1$d) и напоминания продолжат работать, история приёма сохранится. Чтобы остановить напоминания, отключите или удалите расписание в разделе «График».</string>
+    <string name="med_show_more">Показать полностью</string>
+    <string name="med_show_less">Свернуть</string>
+    <string name="med_label_section">Сведения этикетки OpenFDA</string>
+    <string name="med_library_search">Поиск в библиотеке</string>
+    <string name="med_sort_name">По названию</string>
+    <string name="med_sort_recent">Недавно обновлённые</string>
+    <string name="med_sort_scheduled">Сначала с расписанием</string>
+    <string name="med_library_empty_title">Библиотека пуста</string>
+    <string name="med_library_empty_message">Найдите препарат и нажмите «Сохранить в библиотеку», чтобы быстро открывать его и создавать расписания.</string>
+    <string name="med_library_no_match">В библиотеке нет препаратов по запросу «%1$s».</string>
+    <string name="med_library_count">Сохранено: %1$d</string>
+    <string name="med_details_title">Сведения о препарате</string>
+    <string name="med_field_missing">OpenFDA не вернул это поле для данной этикетки.</string>
+    <string name="med_brand">Торговое название</string>
+    <string name="med_unavailable">Препарат больше недоступен. Повторите поиск.</string>
+    <string name="med_search_action">Найти</string>
+    <string name="med_open_schedule_count">Расписаний для препарата: %1$d</string>
+    <string name="med_sign_in_hint">Войдите, чтобы сохранять препараты и создавать расписания.</string>
+</resources>
