@@ -44,6 +44,7 @@ import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
 import kz.aiu.dariq.ui.medicine.*
+import kz.aiu.dariq.ui.schedule.ScheduleEditor
 import kz.aiu.dariq.ui.theme.DariQTheme
 import java.text.DateFormat
 import java.util.Date
@@ -278,8 +279,9 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     // The dialog stays open with the typed values until Room confirms the save.
     LaunchedEffect(editor.savedId) { if (editor.savedId != null) { formOpen = false; vm.resetEditor() } }
     if (formOpen && formMedicine != null) {
-        ScheduleDialog(formMedicine, editing, editor, { formOpen = false; vm.resetEditor() }) { input ->
-            vm.saveSchedule(formMedicine, input, editing?.id)
+        ScheduleEditor(formMedicine, editing, editor, onDismiss = { formOpen = false; vm.resetEditor() }) { inputs ->
+            if (editing != null) vm.saveSchedule(formMedicine, inputs.single(), editing.id)
+            else vm.saveSchedules(formMedicine, inputs)
         }
     }
     deleteId?.let { id ->
