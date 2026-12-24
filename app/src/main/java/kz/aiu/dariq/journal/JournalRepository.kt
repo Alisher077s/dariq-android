@@ -1,6 +1,7 @@
 package kz.aiu.dariq.journal
 
 import android.content.Context
+import androidx.core.content.edit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -59,7 +60,7 @@ class JournalRepository(private val context: Context) {
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (_: Exception) { /* Continue with other sources and retain cached articles. */ }
             }
-            if (success) prefs.edit().putLong("last_success", System.currentTimeMillis()).apply()
+            if (success) prefs.edit { putLong("last_success", System.currentTimeMillis()) }
             success
         }
     }
