@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="reminder_channel_name">Medicine reminders</string>
+  <string name="reminder_channel_description">Medicine intake times from your schedule</string>
+  <string name="reminder_title">Time to take: %1$s</string>
+  <string name="reminder_public">DariQ: medicine time</string>
+  <string name="reminder_taken">Taken</string>
+  <string name="reminder_skip">Skip</string>
+</resources>

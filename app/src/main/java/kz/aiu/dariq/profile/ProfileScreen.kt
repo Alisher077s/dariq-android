@@ -26,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -33,17 +37,22 @@ import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.data.DoseLog
 import kz.aiu.dariq.data.Medicine
 import kz.aiu.dariq.data.ScheduleRow
-import kz.aiu.dariq.reminders.nextOccurrence
 import kz.aiu.dariq.tr
+import kz.aiu.dariq.R
+import kz.aiu.dariq.design.ConfirmationDialog
 import kz.aiu.dariq.design.DariqActionButton
+import kz.aiu.dariq.design.DariqTopBar
+import kz.aiu.dariq.design.EmptyState
+import kz.aiu.dariq.design.Glyph
+import kz.aiu.dariq.design.LoadingState
+import kz.aiu.dariq.design.NoticeBanner
+import kz.aiu.dariq.design.StateTone
+import kz.aiu.dariq.ui.rememberUiFormats
 import kz.aiu.dariq.design.BrandGradient
-import java.time.ZonedDateTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<ScheduleRow>, logs: List<DoseLog>,
@@ -52,6 +61,8 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
     var mode by rememberSaveable { mutableStateOf("overview") }
     val user = state.user
     var savingVersion by remember { mutableStateOf<Long?>(null) }
+    // Held only in memory: an unconfirmed admin edit is never written to the saved instance state.
+    var pendingAdminSave by remember { mutableStateOf<PersonalProfile?>(null) }
     LaunchedEffect(user?.version, state.selected?.version) {
         val previous = savingVersion
         if (previous != null && mode == "edit" && user != null && user.version > previous) {
@@ -65,6 +76,7 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
         }
     }
     LaunchedEffect(user?.id) { if (user != null && mode in setOf("login", "register")) mode = "overview" }
+    val formats = rememberUiFormats()
     val page = if (user == null) { if (mode == "register") "register" else "login" } else mode
     BackHandler(page != "overview" && user != null || page == "register") {
         if (page == "adminEdit") { savingVersion = null; vm.clearSelected(); mode = "admin" }
@@ -72,17 +84,18 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
         else mode = "login"
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
-                if (page == "adminEdit") { savingVersion = null; vm.clearSelected(); mode = "admin" }
-                else if (page == "admin" || page == "edit") { savingVersion = null; vm.clearError(); mode = "overview" }
-                else if (page == "register") mode = "login" else close()
-            }) { Text(tr("← Назад")) }
-            Spacer(Modifier.weight(1f))
-            Text(tr("Профиль"), style = MaterialTheme.typography.titleMedium)
-        }
+        DariqTopBar(tr("Профиль"), onBack = {
+            if (page == "adminEdit") { savingVersion = null; vm.clearSelected(); mode = "admin" }
+            else if (page == "admin" || page == "edit") { savingVersion = null; vm.clearError(); mode = "overview" }
+            else if (page == "register") mode = "login" else close()
+        })
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.let { Text(tr(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp)) }
+        // Server messages never contain the IIN or medical data; they are read out once as a live region.
+        state.error?.let { message ->
+            NoticeBanner(tr(message), Modifier.padding(vertical = 8.dp), Glyph.Alert, StateTone.Error,
+                stringResource(if (page == "admin") R.string.design_retry else R.string.design_close),
+                if (page == "admin") ({ vm.listUsers() }) else vm::clearError)
+        }
         AnimatedContent(page, label = "profile page", transitionSpec = { fadeIn() togetherWith fadeOut() }) { screen ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,9 +122,12 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                         }
                         OutlinedButton(onClick = { vm.clearError(); mode = "edit" }) { Text(tr("Редактировать профиль")) }
                         Text(tr("Сегодня"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        val next = schedules.filter { it.schedule.enabled }.minByOrNull {
-                            nextOccurrence(it.schedule.hour, it.schedule.minute, ZonedDateTime.now())
-                        }
+                        // Weekdays and start/end dates decide the next intake, not only the time of day.
+                        val now = Instant.now()
+                        val upcoming = schedules.mapNotNull { row ->
+                            kz.aiu.dariq.domain.OccurrenceCalculator.next(row.schedule.rule(), now)?.let { row to it }
+                        }.minByOrNull { it.second }
+                        val next = upcoming?.first
                         if (next == null) {
                             Text(tr("Выберите препарат и подтвердите расписание, чтобы увидеть личный график."))
                             Button(onClick = openSearch) { Text(tr("Найти препарат")) }
@@ -120,8 +136,8 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                                 shape = RoundedCornerShape(22.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(tr("Следующий приём"), style = MaterialTheme.typography.labelLarge)
-                                    val at = nextOccurrence(next.schedule.hour, next.schedule.minute, ZonedDateTime.now())
-                                    Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(at)),
+                                    val at = upcoming!!.second.toEpochMilli()
+                                    Text(formats.time(Instant.ofEpochMilli(at)),
                                         style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                                     Text(next.medicineName, style = MaterialTheme.typography.titleLarge)
                                     Text(next.schedule.dosage)
@@ -143,6 +159,9 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                         Text(tr("Просмотр и изменения записываются в журнал аудита."),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { vm.listUsers() }, enabled = !state.busy) { Text(tr("Обновить")) }
+                        if (state.admins.isEmpty() && state.busy) LoadingState(label = stringResource(R.string.profile_admin_loading))
+                        else if (state.admins.isEmpty() && state.error == null) EmptyState(stringResource(R.string.profile_admin_empty), null,
+                            glyph = Glyph.Search)
                         state.admins.forEach { entry ->
                             Card(Modifier.fillMaxWidth().clickable(enabled = !state.busy) {
                                 mode = "adminEdit"; vm.selectUser(entry.id)
@@ -158,7 +177,13 @@ fun ProfileScreen(vm: ProfileViewModel, saved: List<Medicine>, schedules: List<S
                         }
                     }
                     "adminEdit" -> state.selected?.let { subject ->
-                        ProfileEditor(subject, true, emptyList(), state.busy) { savingVersion = subject.version; vm.save(it, true) }
+                        ProfileEditor(subject, true, emptyList(), state.busy) { pendingAdminSave = it }
+                        pendingAdminSave?.let { draft ->
+                            ConfirmationDialog(stringResource(R.string.profile_admin_confirm_title),
+                                stringResource(R.string.profile_admin_confirm_text), stringResource(R.string.profile_admin_confirm),
+                                onConfirm = { pendingAdminSave = null; savingVersion = subject.version; vm.save(draft, true) },
+                                onDismiss = { pendingAdminSave = null }, destructive = false)
+                        }
                         TextButton(onClick = { savingVersion = null; vm.clearSelected(); mode = "admin"; vm.listUsers() }) {
                             Text(tr("К списку пользователей"))
                         }
@@ -182,11 +207,18 @@ private fun AuthForm(register: Boolean, busy: Boolean, switch: () -> Unit,
         Field(first, { first = it.take(80) }, "Имя")
         Field(last, { last = it.take(80) }, "Фамилия")
     }
+    val emailIncomplete = email.isNotEmpty() && !email.contains("@")
     OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(),
-        label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+        label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        isError = emailIncomplete,
+        supportingText = if (emailIncomplete) { { Text(stringResource(R.string.profile_email_hint)) } } else null)
+    // The password lives only in memory (remember, not rememberSaveable) and is cleared after submit.
     OutlinedTextField(password, { password = it.take(128) }, Modifier.fillMaxWidth(),
         label = { Text(tr("Пароль")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        supportingText = if (register && password.length in 1..11) {
+            { Text(stringResource(R.string.profile_password_count, password.length)) }
+        } else null)
     if (register) Text(tr("Пароль должен содержать не менее 12 символов."), style = MaterialTheme.typography.bodySmall)
     DariqActionButton(tr(if (register) "Создать аккаунт" else "Войти"), {
         submit(email, password, first, last); password = ""
@@ -260,6 +292,7 @@ private fun WeeklyActivity(logs: List<DoseLog>) {
     }
     val max = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
     val weekday = DateTimeFormatter.ofPattern("EEE", LocalConfiguration.current.locales[0])
+    val fullWeekday = DateTimeFormatter.ofPattern("EEEE, d MMMM", LocalConfiguration.current.locales[0])
     Card(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(tr("Отметки за 7 дней"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -268,7 +301,9 @@ private fun WeeklyActivity(logs: List<DoseLog>) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom) {
                 days.forEachIndexed { index, day ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val description = pluralStringResource(R.plurals.profile_day_desc, counts[index], day.format(fullWeekday), counts[index])
+                    Column(Modifier.clearAndSetSemantics { contentDescription = description },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(counts[index].toString(), style = MaterialTheme.typography.labelSmall)
                         val barHeight by animateDpAsState((4 + 52 * counts[index] / max).dp, tween(450), label = "record count")
                         Box(Modifier.height(64.dp), contentAlignment = Alignment.BottomCenter) {

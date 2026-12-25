@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journal_partial">Не удалось обновить: %1$s. Остальные источники обновлены, для этих показан кэш.</string>
+    <string name="journal_offline">Нет связи с источниками. Показаны сохранённые на телефоне материалы.</string>
+    <string name="journal_failed_title">Журнал не загрузился</string>
+    <string name="journal_failed_message">Проверьте подключение к интернету и повторите.</string>
+    <string name="journal_empty_title">Материалов пока нет</string>
+    <string name="journal_saved_empty_title">Сохранённых материалов нет</string>
+    <string name="journal_no_match_title">Ничего не найдено</string>
+    <string name="journal_no_match_message">Измените запрос или выберите другой раздел.</string>
+    <string name="journal_reset_filters">Сбросить фильтры</string>
+    <string name="journal_save">Сохранить</string>
+    <string name="journal_saved">Сохранено</string>
+    <string name="journal_save_desc">Сохранить для чтения офлайн: %1$s</string>
+    <string name="journal_saved_state">Сохранено для чтения офлайн</string>
+    <string name="journal_not_saved_state">Не сохранено</string>
+    <string name="journal_reader_title">Материал журнала</string>
+    <string name="journal_open_source">Читать в источнике</string>
+    <string name="journal_open_source_desc">Открыть оригинал в браузере: %1$s</string>
+    <string name="journal_link_failed">Не удалось открыть ссылку.</string>
+</resources>

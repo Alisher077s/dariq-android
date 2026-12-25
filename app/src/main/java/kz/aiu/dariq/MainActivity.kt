@@ -28,11 +28,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kz.aiu.dariq.data.*
@@ -40,6 +43,11 @@ import kz.aiu.dariq.design.*
 import kz.aiu.dariq.journal.*
 import kz.aiu.dariq.profile.*
 import kz.aiu.dariq.reminders.Reminders
+import kz.aiu.dariq.ui.history.HistoryScreen
+import kz.aiu.dariq.ui.sync.SyncStatusCard
+import kz.aiu.dariq.ui.medicine.*
+import kz.aiu.dariq.ui.schedule.ScheduleEditor
+import kz.aiu.dariq.ui.schedule.ScheduleScreen
 import kz.aiu.dariq.ui.theme.DariQTheme
 import java.text.DateFormat
 import java.util.Date
@@ -53,11 +61,18 @@ class MainActivity : ComponentActivity() {
     private val journal: JournalViewModel by viewModels()
     private val profile: ProfileViewModel by viewModels()
     private var notificationAllowed by mutableStateOf(false)
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { notificationAllowed = it }
+    // True after the user refused the runtime permission; the UI then points to system settings.
+    private var notificationDenied by mutableStateOf(false)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationAllowed = it
+        notificationDenied = !it
+        vm.refreshReminderStatus()
+    }
     override fun onResume() {
         super.onResume()
         notificationAllowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
             this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        vm.refreshReminderStatus()
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_DariQ)
@@ -85,7 +100,7 @@ class MainActivity : ComponentActivity() {
                             AppPreferences.save(this@MainActivity, language, theme)
                             appearance = theme
                             if (languageChanged) recreate()
-                        }) {
+                        }, permissionDenied = notificationDenied) {
                             if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                     }
@@ -97,12 +112,20 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit, requestPermission: () -> Unit) {
+fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit,
+    permissionDenied: Boolean = false, requestPermission: () -> Unit) {
     val search by vm.search.collectAsState()
     val stored by vm.medicines.collectAsState(initial = emptyList())
     val saved by vm.saved.collectAsState(initial = emptyList())
     val schedules by vm.schedules.collectAsState(initial = emptyList())
     val logs by vm.logs.collectAsState(initial = emptyList())
+    val history by vm.history.collectAsState(initial = emptyList())
+    val week by vm.week.collectAsState(initial = null)
+    val weekOffset by vm.weekOffset.collectAsState()
+    val nextDose by vm.nextDose.collectAsState(initial = null)
+    val sync by vm.sync.collectAsState(initial = kz.aiu.dariq.sync.SyncUiState())
+    val reminderStatus by vm.reminderStatus.collectAsState()
+    val editor by vm.editor.collectAsState()
     val feedback by vm.feedback.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val profileState by profile.state.collectAsState()
@@ -110,39 +133,86 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var formMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
     var formOpen by rememberSaveable { mutableStateOf(false) }
-    var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val allMedicines = (stored + search.results).distinctBy { it.id }
+    // Offline start: the last server-confirmed account keeps access to its own local data.
+    var localAccount by rememberSaveable { mutableStateOf(false) }
+    val signedIn = profileState.user != null || localAccount
+    // What a guest wanted before being sent to sign in: a tab, or the schedule editor for a medicine.
+    var pendingTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingEditor by rememberSaveable { mutableStateOf(false) }
+    // Signing in switches the database and clears search results; keep the chosen label in memory.
+    var heldMedicine by remember { mutableStateOf<Medicine?>(null) }
+    // The account whose sign-in was already handled, so rotation does not navigate again.
+    var handledUser by rememberSaveable { mutableStateOf<String?>(null) }
+    val allMedicines = remember(stored, search.results, heldMedicine) {
+        (stored + search.results + listOfNotNull(heldMedicine)).distinctBy { it.id }
+    }
+    val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
     val selected = allMedicines.find { it.id == selectedId }
     val formMedicine = allMedicines.find { it.id == formMedicineId }
     val editing = schedules.find { it.schedule.id == editingId }?.schedule
     val snackbar = remember { SnackbarHostState() }
+    fun clearPending() { pendingTab = null; pendingMedicineId = null; pendingEditor = false }
+    fun requireSignIn(tabAfter: Int? = null, medicine: Medicine? = null, openEditor: Boolean = false) {
+        pendingTab = tabAfter
+        pendingMedicineId = medicine?.id
+        pendingEditor = openEditor
+        if (medicine != null) heldMedicine = medicine
+        settingsOpen = false
+        profileOpen = true
+    }
     LaunchedEffect(profileState.user?.id, profileState.restoring, profileState.restoreDeferred) {
-        if (profileState.restoring || profileState.restoreDeferred) return@LaunchedEffect
-        vm.switchOwner(profileState.user?.id)
-        if (profileState.user != null) profileOpen = true
-        else { tab = 0; selectedId = null }
+        if (profileState.restoring) return@LaunchedEffect
+        if (profileState.restoreDeferred && profileState.user == null) {
+            // A saved session exists but the server is unreachable: open only the account that was
+            // last confirmed by the server on this phone. A 401 later clears the session and this access.
+            val confirmed = DariqDatabase.activeOwner(context)
+            localAccount = confirmed != null
+            if (confirmed != null) vm.switchOwner(confirmed)
+            return@LaunchedEffect
+        }
+        localAccount = false
+        val userId = profileState.user?.id
+        vm.switchOwner(userId)
+        if (userId == handledUser) return@LaunchedEffect
+        handledUser = userId
+        if (userId != null) {
+            // Continue what the guest started; otherwise stay where the user is.
+            val medicineId = pendingMedicineId
+            val nextTab = pendingTab
+            if (medicineId != null) {
+                tab = 1; selectedId = medicineId; profileOpen = false
+                if (pendingEditor) { formMedicineId = medicineId; editingId = null; vm.resetEditor(); formOpen = true }
+            } else if (nextTab != null) {
+                tab = nextTab; selectedId = null; profileOpen = false
+            }
+            clearPending()
+        } else { tab = 0; selectedId = null; clearPending(); heldMedicine = null }
     }
     LaunchedEffect(feedback) {
-        feedback?.let { snackbar.showSnackbar(it); vm.clearFeedback() }
+        feedback?.let { snackbar.showSnackbar(translate(context, it)); vm.clearFeedback() }
     }
     androidx.activity.compose.BackHandler(settingsOpen && !profileOpen) { settingsOpen = false }
     androidx.activity.compose.BackHandler(selected != null && !settingsOpen && !profileOpen) { selectedId = null }
-    androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false }
+    androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false; clearPending() }
+    // A short landscape phone needs the height for content; the decorative footer goes first.
+    val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+    val compactHeight = with(androidx.compose.ui.platform.LocalDensity.current) { windowHeight.toDp() } < 480.dp
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             Column {
-                DariqFooter()
+                if (!compactHeight) DariqFooter()
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
                         val active = tab == i && selected == null && !settingsOpen && !profileOpen
                         NavigationBarItem(selected = active,
                             onClick = {
-                                if (i >= 2 && profileState.user == null) profileOpen = true
-                                else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false }
+                                if (i >= 2 && !signedIn) requireSignIn(tabAfter = i)
+                                else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false; clearPending() }
                             },
                             icon = { NavigationIcon(i, active) },
                             label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
@@ -158,6 +228,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 HeaderIcon(true, tr("Профиль")) { profileOpen = true }
                 HeaderIcon(false, tr("Настройки")) { settingsOpen = true; profileOpen = false }
             }
+            val routeState = rememberSaveableStateHolder()
             val route = when {
                 profileOpen -> "profile"
                 settingsOpen -> "settings"
@@ -166,11 +237,16 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
             }
             AnimatedContent(targetState = route, modifier = Modifier.weight(1f),
                 transitionSpec = {
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 16 }) togetherWith
-                        (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -it / 16 })
+                    // Tabs slide in the direction of the bar; nested screens come from the right and leave to it.
+                    val forward = routeDepth(targetState) >= routeDepth(initialState)
+                    val sign = if (forward) 1 else -1
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { sign * it / 14 }) togetherWith
+                        (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -sign * it / 14 })
                 }, label = "DariQ navigation") { screen ->
+            // Each route keeps its own saved state (typed text, scroll) while another route is shown.
+            routeState.SaveableStateProvider(screen) {
             if (screen == "profile") {
-                ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false },
+                ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false; clearPending() },
                     openSearch = { profileOpen = false; tab = 1; selectedId = null },
                     openSchedule = { profileOpen = false; tab = 3; selectedId = null })
             } else if (screen == "settings") {
@@ -179,167 +255,53 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 }
             } else if (screen.startsWith("medicine:")) {
                 val selected = allMedicines.find { it.id == screen.removePrefix("medicine:") }
-                    ?: return@AnimatedContent
+                    // Route is only "medicine:" while the label exists; this guards the exit animation frame.
+                    ?: return@SaveableStateProvider
                 key(selected.id) {
-                    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { TextButton(onClick = { selectedId = null }) { Text(tr("← Назад")) } }
-                        item { Text(selected.name, style = MaterialTheme.typography.headlineMedium) }
-                        item { SourceNotice() }
-                        item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { if (profileState.user == null) profileOpen = true else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
-                                    Text(tr(if (saved.any { it.id == selected.id }) "Убрать" else "Сохранить"))
-                                }
-                                OutlinedButton(onClick = {
-                                    if (profileState.user == null) profileOpen = true
-                                    else { formMedicineId = selected.id; editingId = null; formOpen = true }
-                                }) { Text(tr("Расписание")) }
-                            }
-                        }
-                        listOf("Название вещества" to selected.generic, "Производитель" to selected.manufacturer,
-                            "Действующие вещества" to selected.ingredients, "Показания" to selected.indications,
-                            "Предупреждения" to selected.warnings, "Противопоказания" to selected.contraindications
-                        ).forEach { (title, value) ->
-                            item {
-                                Column {
-                                    Text(tr(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(value.ifBlank { tr("Нет данных в источнике") }, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        }
-                    }
+                    MedicineDetailsScreen(selected, saved = selected.id in savedIds,
+                        scheduleCount = schedules.count { it.schedule.medicineId == selected.id }, signedIn = signedIn,
+                        onBack = { selectedId = null },
+                        onSave = { save -> if (!signedIn) requireSignIn(medicine = selected) else vm.saveMedicine(selected, save) },
+                        onAddSchedule = {
+                            if (!signedIn) requireSignIn(medicine = selected, openEditor = true)
+                            else { formMedicineId = selected.id; editingId = null; vm.resetEditor(); formOpen = true }
+                        },
+                        onOpenSchedules = { selectedId = null; tab = 3 })
                 }
             } else when (screen.removePrefix("tab:").toIntOrNull()) {
                 0 -> JournalScreen(journal)
-                1 -> SearchPage(search, { vm.search(it) }, { selectedId = it.id })
-                2 -> MedicineList(saved, "Сохранённых препаратов пока нет", { selectedId = it.id })
-                3 -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { Text(tr("График приёма"), style = MaterialTheme.typography.headlineSmall) }
-                    if (!allowed) item {
-                        Column {
-                            Text(tr("Для напоминаний разрешите уведомления."))
-                            TextButton(onClick = requestPermission) { Text(tr("Разрешить уведомления")) }
-                        }
-                    }
-                    item { Text(tr("Напоминания могут задерживаться из-за ограничений Android."), style = MaterialTheme.typography.bodySmall) }
-                    if (schedules.isEmpty()) item { Text(tr("Откройте препарат в поиске и добавьте расписание.")) }
-                    items(schedules, key = { it.schedule.id }) { row ->
-                        val s = row.schedule
-                        Card {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(row.medicineName, style = MaterialTheme.typography.titleLarge)
-                                Text(tr("%02d:%02d · %s").format(s.hour, s.minute, s.dosage))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Switch(checked = s.enabled, onCheckedChange = { vm.toggle(s) })
-                                    Text(tr(if (s.enabled) "Ежедневно" else "Отключено"), Modifier.padding(start = 8.dp))
-                                }
-                                Row {
-                                    TextButton(onClick = { formMedicineId = s.medicineId; editingId = s.id; formOpen = true }) { Text(tr("Изменить")) }
-                                    TextButton(onClick = { deleteId = s.id }) { Text(tr("Удалить")) }
-                                }
-                            }
-                        }
-                    }
-                }
-                4 -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item { Text(tr("История приёма"), style = MaterialTheme.typography.headlineSmall) }
-                    if (logs.isEmpty()) item { Text(tr("Отмеченные приёмы появятся здесь.")) }
-                    items(logs, key = { it.id }) { log ->
-                        val name = schedules.find { it.schedule.id == log.scheduleId }?.medicineName ?: "Препарат"
-                        Card { Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(name, style = MaterialTheme.typography.titleMedium)
-                            Text(DateFormat.getDateTimeInstance().format(Date(log.scheduledAt)))
-                            Text(tr(log.status), color = MaterialTheme.colorScheme.primary)
-                        } }
-                    }
-                }
+                1 -> SearchScreen(search, { vm.search(it) }, { selectedId = it.id }, savedIds)
+                2 -> LibraryScreen(saved, schedules, onOpen = { selectedId = it.id }, onFind = { tab = 1 },
+                    onRemove = { vm.saveMedicine(it, false) })
+                3 -> ScheduleScreen(schedules, nextDose, reminderStatus, permissionDenied, requestPermission,
+                    onToggle = { vm.toggle(it) },
+                    onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
+                    onDelete = { vm.delete(it) },
+                    onOpenLibrary = { tab = 2 },
+                    syncSlot = {
+                        SyncStatusCard(sync, onEnable = { vm.setCloudSync(true) }, onSyncNow = { vm.syncNow() },
+                            onDisable = { erase -> vm.setCloudSync(false, erase) },
+                            onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) },
+                            onSignIn = { profileOpen = true })
+                    })
+                4 -> HistoryScreen(history, week, weekOffset, onWeek = { vm.showWeek(it) },
+                    onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) },
+                    onOpenSchedule = { tab = 3 })
                 else -> Unit
             }
             }
-        }
-    }
-    if (formOpen && formMedicine != null) {
-        ScheduleDialog(formMedicine, editing, { formOpen = false }) { dosage, hour, minute ->
-            vm.saveSchedule(formMedicine, dosage, hour, minute, editing)
-            formOpen = false
-        }
-    }
-    deleteId?.let { id ->
-        AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(tr("Удалить расписание?")) },
-            text = { Text(tr("Связанная история приёма также будет удалена.")) },
-            confirmButton = { TextButton(onClick = {
-                schedules.find { it.schedule.id == id }?.let { vm.delete(it.schedule) }; deleteId = null
-            }) { Text(tr("Удалить")) } },
-            dismissButton = { TextButton(onClick = { deleteId = null }) { Text(tr("Отмена")) } })
-    }
-}
-
-@Composable
-fun SourceNotice() {
-    Text(tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста."),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-fun SearchPage(state: SearchState, search: (String) -> Unit, open: (Medicine) -> Unit) {
-    var query by rememberSaveable { mutableStateOf(state.query) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text(tr("Поиск препарата"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }
-        item {
-            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                label = { Text(tr("Название или вещество")) }, singleLine = true)
-        }
-        item { DariqActionButton(tr("Найти в OpenFDA"), { search(query) },
-            Modifier.fillMaxWidth(), enabled = query.isNotBlank() && !state.loading, loading = state.loading) }
-        item { SourceNotice() }
-        if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        state.message?.let { item { Text(tr(it), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-        items(state.results, key = { it.id }) { MedicineCard(it, open) }
-    }
-}
-
-@Composable
-fun MedicineList(medicines: List<Medicine>, empty: String, open: (Medicine) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text(tr("Мои препараты"), style = MaterialTheme.typography.headlineSmall) }
-        if (medicines.isEmpty()) item { Text(tr(empty)) }
-        items(medicines, key = { it.id }) { MedicineCard(it, open) }
-    }
-}
-
-@Composable
-fun MedicineCard(medicine: Medicine, open: (Medicine) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable { open(medicine) }, shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(medicine.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            if (medicine.generic.isNotBlank()) Text(medicine.generic, style = MaterialTheme.typography.bodyMedium)
-            if (medicine.manufacturer.isNotBlank()) Text(medicine.manufacturer, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-fun ScheduleDialog(medicine: Medicine, existing: Schedule?, dismiss: () -> Unit, save: (String, Int, Int) -> Unit) {
-    var dosage by remember { mutableStateOf(existing?.dosage.orEmpty()) }
-    var hour by remember { mutableStateOf((existing?.hour ?: 9).toString().padStart(2, '0')) }
-    var minute by remember { mutableStateOf((existing?.minute ?: 0).toString().padStart(2, '0')) }
-    val h = hour.toIntOrNull()
-    val m = minute.toIntOrNull()
-    AlertDialog(onDismissRequest = dismiss, title = { Text(tr("Расписание")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(medicine.name)
-                Text(tr("Введите назначенную специалистом схему. Повтор каждый день."))
-                OutlinedTextField(dosage, { dosage = it }, label = { Text(tr("Дозировка по назначению")) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(hour, { if (it.length <= 2 && it.all(Char::isDigit)) hour = it },
-                        Modifier.weight(1f), label = { Text(tr("Часы")) }, singleLine = true)
-                    OutlinedTextField(minute, { if (it.length <= 2 && it.all(Char::isDigit)) minute = it },
-                        Modifier.weight(1f), label = { Text(tr("Минуты")) }, singleLine = true)
-                }
             }
-        },
-        confirmButton = { TextButton(enabled = dosage.isNotBlank() && h != null && h in 0..23 && m != null && m in 0..59,
-            onClick = { save(dosage, h!!, m!!) }) { Text(tr("Сохранить")) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Отмена")) } })
+        }
+    }
+    // The dialog stays open with the typed values until Room confirms the save.
+    LaunchedEffect(editor.savedId) { if (editor.savedId != null) { formOpen = false; vm.resetEditor() } }
+    if (formOpen && formMedicine != null) {
+        ScheduleEditor(formMedicine, editing, editor, onDismiss = { formOpen = false; vm.resetEditor() }) { inputs ->
+            if (editing != null) vm.saveSchedule(formMedicine, inputs.single(), editing.id)
+            else vm.saveSchedules(formMedicine, inputs)
+        }
+    }
 }
+
+/** Order of routes for the transition direction: tabs left to right, then nested screens. */
+internal fun routeDepth(route: String): Int = route.removePrefix("tab:").toIntOrNull() ?: 10

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schedule, history and sync states (Sayat). Russian text is also the tr() lookup key in UiStrings.kt. -->
+<resources>
+  <string name="data_023" formatted="false">Нет связи с сервером. Изменения сохранены и будут отправлены позже.</string>
+  <string name="data_024" formatted="false">Сессия истекла. Войдите снова — локальные данные сохранены.</string>
+  <string name="data_025" formatted="false">Ошибка синхронизации. Повторите позже.</string>
+  <string name="data_034" formatted="false">Слишком много запросов к OpenFDA. Показаны данные из кэша.</string>
+</resources>

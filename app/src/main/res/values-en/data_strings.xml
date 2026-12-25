@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="data_023" formatted="false">No connection to the server. Changes are saved and will be sent later.</string>
+  <string name="data_024" formatted="false">Session expired. Sign in again; local data is kept.</string>
+  <string name="data_025" formatted="false">Sync error. Try again later.</string>
+  <string name="data_034" formatted="false">Too many OpenFDA requests. Showing cached data.</string>
+</resources>

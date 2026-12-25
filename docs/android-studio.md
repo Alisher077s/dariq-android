@@ -29,3 +29,19 @@ The journal has a local cache. Account profiles require a working API connection
 3. Select `app` and run the Android application. For a USB-connected phone, run `adb reverse tcp:8080 tcp:8080` after connecting and set `DARIQ_DEBUG_API_BASE_URL=http://127.0.0.1:8080/` in your local Gradle properties. The default emulator URL remains `http://10.0.2.2:8080/`.
 
 The task can replace the specific background API created by the local phone setup. It refuses to take over port 8080 if another process is listening.
+
+## UI tests and screenshots
+
+1. Create an emulator in **Device Manager** (a Pixel profile with API 36 was used for the UI tests)
+   and start it.
+2. Run JVM tests from the `app/src/test` folder (right click → **Run Tests**) or with
+   `./gradlew :app:testDebugUnitTest`.
+3. Run Compose UI tests from `app/src/androidTest/java/kz/aiu/dariq/ui` (right click → **Run
+   Tests in 'ui'**) or with `./gradlew :app:connectedDebugAndroidTest`. They use fictional data
+   and do not need the Go API, OpenFDA or the RSS feeds.
+4. To preview a language without changing the emulator language:
+   `adb shell cmd locale set-app-locales kz.aiu.dariq --locales kk-KZ` (or `ru-RU`, `en-US`).
+5. Screenshots for the report: see `docs/screenshots/README.md`.
+
+Test results and the scenario list are in [UI testing](UI_TESTING.md); screen flows and states
+are in [user flows](USER_FLOWS.md).

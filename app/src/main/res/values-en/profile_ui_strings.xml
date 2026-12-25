@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_admin_confirm_title">Save this user\'s changes?</string>
+    <string name="profile_admin_confirm_text">Changing another person\'s profile is recorded in the audit log with your name.</string>
+    <string name="profile_admin_confirm">Save</string>
+    <string name="profile_admin_empty">No users found.</string>
+    <string name="profile_admin_loading">Loading users…</string>
+    <string name="profile_email_hint">Enter the full address, e.g. name@example.com</string>
+    <string name="profile_password_count">%1$d of 12 characters</string>
+    <plurals name="profile_day_desc">
+        <item quantity="one">%1$s: %2$d mark</item>
+        <item quantity="other">%1$s: %2$d marks</item>
+    </plurals>
+</resources>

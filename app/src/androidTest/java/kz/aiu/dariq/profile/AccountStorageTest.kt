@@ -4,6 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kz.aiu.dariq.data.DariqDatabase
+import kz.aiu.dariq.data.LocalStore
 import kz.aiu.dariq.data.Medicine
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -15,17 +16,17 @@ class AccountStorageTest {
         fun owner() = UUID.randomUUID().toString().replace("-", "")
         val first = owner()
         val second = owner()
-        val a = DariqDatabase.forOwner(context, first)
-        val b = DariqDatabase.forOwner(context, second)
+        val a = DariqDatabase.build(context, DariqDatabase.fileName(first))
+        val b = DariqDatabase.build(context, DariqDatabase.fileName(second))
         try {
-            a.dao().insertMedicine(Medicine("test", "Example", "", "", "", "", "", "", saved = true))
-            assertEquals(1, a.dao().saved().first().size)
-            assertEquals(0, b.dao().saved().first().size)
+            LocalStore(a).setSaved(Medicine("test", "Example", "", "", "", "", "", ""), true)
+            assertEquals(1, a.medicines().saved().first().size)
+            assertEquals(0, b.medicines().saved().first().size)
         } finally {
             a.close()
             b.close()
-            context.deleteDatabase("dariq_${first}.db")
-            context.deleteDatabase("dariq_${second}.db")
+            context.deleteDatabase(DariqDatabase.fileName(first))
+            context.deleteDatabase(DariqDatabase.fileName(second))
         }
     }
 }

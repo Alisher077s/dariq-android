@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="data_023" formatted="false">Сервермен байланыс жоқ. Өзгерістер сақталды және кейін жіберіледі.</string>
+  <string name="data_024" formatted="false">Сессия аяқталды. Қайта кіріңіз, жергілікті деректер сақталды.</string>
+  <string name="data_025" formatted="false">Синхрондау қатесі. Кейінірек қайталаңыз.</string>
+  <string name="data_034" formatted="false">OpenFDA-ға сұраулар тым көп. Кэштегі деректер көрсетілді.</string>
+</resources>

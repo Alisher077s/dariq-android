@@ -9,7 +9,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 
-data class LabelResponse(val results: List<Label> = emptyList())
+data class LabelResponse(val results: List<Label>? = emptyList())
 data class Label(
     val id: String?,
     val openfda: OpenFdaFields?,
@@ -28,10 +28,11 @@ interface LabelApi {
     suspend fun search(@Query("search") expression: String, @Query("limit") limit: Int = 20): LabelResponse
 }
 
+/** Brand, generic name or active substance, as documented for the openfda section of drug labels. */
 fun searchExpression(query: String): String {
     val safe = query.trim().replace(Regex("[^\\p{L}\\p{N} .-]"), " ").replace(Regex("\\s+"), " ").trim()
     require(safe.isNotEmpty()) { "Введите название препарата" }
-    return "(openfda.brand_name:\"$safe\" OR openfda.generic_name:\"$safe\")"
+    return "(openfda.brand_name:\"$safe\" OR openfda.generic_name:\"$safe\" OR openfda.substance_name:\"$safe\")"
 }
 
 fun Label.toMedicine(): Medicine? {
@@ -44,20 +45,40 @@ fun Label.toMedicine(): Medicine? {
         warnings.orEmpty().joinToString("\n"), contraindications.orEmpty().joinToString("\n"))
 }
 
-class MedicineRepository(private val dao: DariqDao) {
-    private val api = Retrofit.Builder().baseUrl("https://api.fda.gov/")
-        .client(OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build())
-        .addConverterFactory(GsonConverterFactory.create()).build().create(LabelApi::class.java)
+/** Why OpenFDA could not answer; the screen then shows cached labels with a matching notice. */
+enum class SearchFailure { OFFLINE, RATE_LIMITED, SERVER }
 
+class OpenFdaException(val failure: SearchFailure, cause: Throwable) : Exception(failure.name, cause)
+
+fun classify(error: Throwable): SearchFailure? = when (error) {
+    is HttpException -> if (error.code() == 429) SearchFailure.RATE_LIMITED else SearchFailure.SERVER
+    is IOException -> SearchFailure.OFFLINE
+    else -> null
+}
+
+class MedicineRepository(private val store: LocalStore, private val api: LabelApi = defaultApi) {
+    /**
+     * Queries OpenFDA and refreshes the cache. HTTP 404 is OpenFDA's "no matches" answer.
+     * Timeouts and missing network surface as [SearchFailure.OFFLINE].
+     */
     suspend fun search(query: String): List<Medicine> {
-        val response = try { api.search(searchExpression(query)) }
-        catch (e: HttpException) { if (e.code() == 404) return emptyList() else throw e }
+        val expression = searchExpression(query)
+        val response = try { api.search(expression) }
+        catch (e: HttpException) {
+            if (e.code() == 404) return emptyList()
+            throw OpenFdaException(classify(e)!!, e)
+        } catch (e: IOException) { throw OpenFdaException(SearchFailure.OFFLINE, e) }
         val results = response.results.orEmpty().mapNotNull { it.toMedicine() }.distinctBy { it.id }
-        results.forEach { dao.insertMedicine(it) }
-        return results.map { dao.medicine(it.id) ?: it }
+        return store.cacheMedicines(results)
     }
 
-    suspend fun localSearch(query: String): List<Medicine> = dao.cached().filter {
-        it.name.contains(query, ignoreCase = true) || it.generic.contains(query, ignoreCase = true)
+    suspend fun localSearch(query: String): List<Medicine> = store.searchLocal(query)
+
+    companion object {
+        val defaultApi: LabelApi by lazy {
+            Retrofit.Builder().baseUrl("https://api.fda.gov/")
+                .client(OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build())
+                .addConverterFactory(GsonConverterFactory.create()).build().create(LabelApi::class.java)
+        }
     }
 }

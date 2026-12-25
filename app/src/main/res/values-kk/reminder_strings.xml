@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="reminder_channel_name">Дәрі қабылдау еске салғыштары</string>
+  <string name="reminder_channel_description">Кестеңіз бойынша дәрі қабылдау уақыты</string>
+  <string name="reminder_title">Қабылдау уақыты: %1$s</string>
+  <string name="reminder_public">DariQ: дәрі қабылдау уақыты</string>
+  <string name="reminder_taken">Қабылданды</string>
+  <string name="reminder_skip">Өткізу</string>
+</resources>
