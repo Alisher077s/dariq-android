@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.room.withTransaction
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -76,11 +77,16 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Monday-to-Sunday counts in the device zone; adherence only counts intakes that were due. */
-    val week: Flow<PeriodSummary> = owner.flatMapLatest { id ->
+    private val weekShift = MutableStateFlow(0)
+    /** 0 is the current week, -1 the previous one; the statistics card switches weeks with it. */
+    val weekOffset = weekShift.asStateFlow()
+    fun showWeek(offset: Int) { weekShift.value = offset.coerceIn(-52, 0) }
+
+    val week: Flow<PeriodSummary> = combine(owner, weekShift) { id, shift -> id to shift }.flatMapLatest { (id, shift) ->
         val db = dbFor(id)
         combine(db.schedules().everything(), db.doseLogs().all(), minute) { all, marks, now ->
             val zone = ZoneId.systemDefault()
-            val monday = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val monday = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks(shift.toLong())
             val from = monday.atStartOfDay(zone).toInstant()
             val until = monday.plusDays(7).atStartOfDay(zone).toInstant()
             val expected = OccurrenceCalculator.range(all.associate { it.id to it.rule() }, from, until)
@@ -122,6 +128,7 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
         owner.value = id
         mutableSearch.value = SearchState()
         mutableEditor.value = EditorState()
+        weekShift.value = 0
         Reminders.clearVisible(app)
         viewModelScope.launch(Dispatchers.IO) {
             DariqDatabase.activate(app, id)
@@ -188,6 +195,31 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 mutableFeedback.value = "Расписание сохранено"
                 EditorState(savedId = schedule.id)
+            } catch (e: CancellationException) { throw e }
+            catch (e: ScheduleValidationException) { EditorState(errors = e.errors) }
+            catch (_: Exception) { EditorState(failed = true) }
+        }
+    }
+
+    /**
+     * Creates one schedule per intake time from the editor, in order. Uses the same editor state as
+     * [saveSchedule]; a failure keeps the dialog open with the user's input.
+     */
+    fun saveSchedules(medicine: Medicine, inputs: List<ScheduleInput>) {
+        if (inputs.size == 1) return saveSchedule(medicine, inputs.single())
+        if (mutableEditor.value.saving || inputs.isEmpty()) return
+        val account = owner.value
+        val store = LocalStore(dbFor(account))
+        mutableEditor.value = EditorState(saving = true)
+        viewModelScope.launch {
+            mutableEditor.value = try {
+                val saved = withContext(Dispatchers.IO) {
+                    store.db.withTransaction { inputs.map { store.saveSchedule(medicine, it) } }.onEach {
+                        Reminders.refresh(getApplication(), account, it)
+                    }.also { SyncScheduler.requestSync(getApplication(), account) }
+                }
+                mutableFeedback.value = "Расписание сохранено"
+                EditorState(savedId = saved.last().id)
             } catch (e: CancellationException) { throw e }
             catch (e: ScheduleValidationException) { EditorState(errors = e.errors) }
             catch (_: Exception) { EditorState(failed = true) }

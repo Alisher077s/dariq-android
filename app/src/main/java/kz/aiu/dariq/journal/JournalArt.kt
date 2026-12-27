@@ -11,11 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.design.ambientPhase
-import kz.aiu.dariq.tr
 import kz.aiu.dariq.ui.theme.DariqColors
 import kotlin.math.PI
 import kotlin.math.sin
@@ -23,7 +21,6 @@ import kotlin.math.sin
 @Composable
 fun JournalArt(category: String, modifier: Modifier = Modifier, animated: Boolean = false) {
     val phase = if (animated) ambientPhase() else null
-    val description = tr("Обложка материала")
     val base = when (category) {
         "Безопасность" -> DariqColors.Ocean
         "Препараты" -> DariqColors.Navy
@@ -34,7 +31,7 @@ fun JournalArt(category: String, modifier: Modifier = Modifier, animated: Boolea
         "Препараты" -> DariqColors.Sky
         else -> DariqColors.Ocean
     }
-    Canvas(modifier.clip(RoundedCornerShape(16.dp)).semantics { contentDescription = description }) {
+    Canvas(modifier.clip(RoundedCornerShape(16.dp)).clearAndSetSemantics { }) {
         val drift = sin((phase?.value ?: 0f) * (2 * PI).toFloat())
         withTransform({ scale(size.width / 400f, size.height / 180f, Offset.Zero) }) {
             drawRect(base, size = Size(400f, 180f))

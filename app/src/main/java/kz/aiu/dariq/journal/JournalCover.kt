@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kz.aiu.dariq.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -21,7 +20,8 @@ internal fun JournalCover(article: Article, updatedAt: Long, modifier: Modifier,
     }
     val loaded = bitmap
     if (loaded != null) {
-        Image(loaded.asImageBitmap(), contentDescription = tr("Обложка материала"),
+        // Decorative: the title is always shown next to the cover, so TalkBack does not repeat it.
+        Image(loaded.asImageBitmap(), contentDescription = null,
             modifier = modifier.clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
     } else JournalArt(article.category, modifier, animated)
 }

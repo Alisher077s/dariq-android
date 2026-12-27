@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journal_partial">Жаңарту мүмкін болмады: %1$s. Басқа дереккөздер жаңартылды, бұлар үшін кэш көрсетілген.</string>
+    <string name="journal_offline">Дереккөздермен байланыс жоқ. Телефонда сақталған материалдар көрсетілген.</string>
+    <string name="journal_failed_title">Журнал жүктелмеді</string>
+    <string name="journal_failed_message">Интернет байланысын тексеріп, қайталаңыз.</string>
+    <string name="journal_empty_title">Әзірге материал жоқ</string>
+    <string name="journal_saved_empty_title">Сақталған материал жоқ</string>
+    <string name="journal_no_match_title">Ештеңе табылмады</string>
+    <string name="journal_no_match_message">Сұрауды өзгертіңіз немесе басқа бөлімді таңдаңыз.</string>
+    <string name="journal_reset_filters">Сүзгілерді тазалау</string>
+    <string name="journal_save">Сақтау</string>
+    <string name="journal_saved">Сақталды</string>
+    <string name="journal_save_desc">Офлайн оқу үшін сақтау: %1$s</string>
+    <string name="journal_saved_state">Офлайн оқу үшін сақталды</string>
+    <string name="journal_not_saved_state">Сақталмаған</string>
+    <string name="journal_reader_title">Журнал материалы</string>
+    <string name="journal_open_source">Дереккөзден оқу</string>
+    <string name="journal_open_source_desc">Түпнұсқаны браузерде ашу: %1$s</string>
+    <string name="journal_link_failed">Сілтемені ашу мүмкін болмады.</string>
+</resources>

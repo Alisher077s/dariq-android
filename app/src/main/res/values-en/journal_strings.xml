@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="journal_partial">Could not update: %1$s. Other sources are updated; cached items are shown for these.</string>
+    <string name="journal_offline">No connection to the sources. Showing items saved on the phone.</string>
+    <string name="journal_failed_title">The journal did not load</string>
+    <string name="journal_failed_message">Check the internet connection and try again.</string>
+    <string name="journal_empty_title">No items yet</string>
+    <string name="journal_saved_empty_title">No saved items</string>
+    <string name="journal_no_match_title">Nothing found</string>
+    <string name="journal_no_match_message">Change the query or pick another section.</string>
+    <string name="journal_reset_filters">Reset filters</string>
+    <string name="journal_save">Save</string>
+    <string name="journal_saved">Saved</string>
+    <string name="journal_save_desc">Save for offline reading: %1$s</string>
+    <string name="journal_saved_state">Saved for offline reading</string>
+    <string name="journal_not_saved_state">Not saved</string>
+    <string name="journal_reader_title">Journal item</string>
+    <string name="journal_open_source">Read at the source</string>
+    <string name="journal_open_source_desc">Open the original in the browser: %1$s</string>
+    <string name="journal_link_failed">Could not open the link.</string>
+</resources>

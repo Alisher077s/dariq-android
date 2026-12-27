@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hist_title">Intake history</string>
+    <string name="hist_subtitle">The last 14 days and today. Marks from notifications and the app.</string>
+    <string name="hist_all_days">All days</string>
+    <string name="hist_filter_all">All</string>
+    <string name="hist_filter_taken">Taken</string>
+    <string name="hist_filter_skipped">Skipped</string>
+    <string name="hist_filter_open">Not marked</string>
+    <string name="hist_filter_planned">Planned</string>
+    <string name="hist_state_taken">Taken</string>
+    <string name="hist_state_skipped">Skipped</string>
+    <string name="hist_state_missed">Missed</string>
+    <string name="hist_state_upcoming">Planned</string>
+    <string name="hist_state_due">Waiting for a mark</string>
+    <string name="hist_state_unmarked">Not marked</string>
+    <string name="hist_marked_at">Marked at %1$s</string>
+    <string name="hist_scheduled_at">Scheduled for %1$s</string>
+    <string name="hist_mark_taken">Taken</string>
+    <string name="hist_mark_skipped">Skipped</string>
+    <string name="hist_mark_taken_desc">Mark as taken: %1$s, %2$s</string>
+    <string name="hist_mark_skipped_desc">Mark as skipped: %1$s, %2$s</string>
+    <string name="hist_unknown_medicine">Medicine</string>
+    <string name="hist_empty_title">No records yet</string>
+    <string name="hist_empty_message">Once you have schedules, planned intakes and your Taken and Skipped marks appear here.</string>
+    <string name="hist_empty_filter">No records match the selected filter.</string>
+    <string name="hist_day_summary">Summary for %1$s</string>
+    <string name="hist_count_taken">Taken: %1$d</string>
+    <string name="hist_count_skipped">Skipped: %1$d</string>
+    <string name="hist_count_missed">Missed: %1$d</string>
+    <string name="hist_count_unmarked">Not marked: %1$d</string>
+    <string name="hist_count_planned">Planned: %1$d</string>
+    <string name="hist_open_schedule">Open schedule</string>
+    <string name="stats_title">Weekly statistics</string>
+    <string name="stats_period">%1$s – %2$s</string>
+    <string name="stats_prev">Previous week</string>
+    <string name="stats_next">Next week</string>
+    <string name="stats_current">This week</string>
+    <string name="stats_adherence">%1$d%% of intakes whose time has passed were taken</string>
+    <string name="stats_no_due">The percentage appears once at least one intake time has passed.</string>
+    <string name="stats_empty">No intakes were planned for this week.</string>
+    <string name="stats_day_desc">%1$s: planned %2$d, taken %3$d, skipped %4$d, not marked %5$d, upcoming %6$d</string>
+    <string name="stats_legend_upcoming">Upcoming</string>
+    <string name="stats_chart_desc">Chart of intakes by day of the week</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="med_query_hint">For example, ibuprofen or paracetamol</string>
+    <string name="med_query_blank">Enter a brand or generic name.</string>
+    <string name="med_clear_query">Clear query</string>
+    <string name="med_idle_title">Find a medicine</string>
+    <string name="med_idle_message">Search uses English OpenFDA labels. Type the name in Latin letters.</string>
+    <string name="med_empty_message">Check the spelling or try the generic name.</string>
+    <string name="med_offline_title">No connection to OpenFDA</string>
+    <string name="med_offline_message">Check your internet connection and search again.</string>
+    <string name="med_rate_title">Too many requests</string>
+    <string name="med_rate_message">OpenFDA is limiting requests. Wait a minute and try again.</string>
+    <string name="med_server_title">OpenFDA did not respond</string>
+    <string name="med_server_message">The service returned an error. Try again later.</string>
+    <string name="med_cached_count">From the device cache: %1$d</string>
+    <string name="med_no_cache">No saved data on this device for this query.</string>
+    <string name="med_results_count">Found: %1$d</string>
+    <string name="med_saved_badge">In library</string>
+    <string name="med_schedules_count">Schedules: %1$d</string>
+    <string name="med_add_schedule">Add schedule</string>
+    <string name="med_save_library">Save to library</string>
+    <string name="med_remove_library">Remove from library</string>
+    <string name="med_remove_title">Remove from library?</string>
+    <string name="med_remove_text_plain">The medicine leaves “My medicines”. You can find it again in search.</string>
+    <string name="med_remove_text_schedules">Its schedules (%1$d) and reminders keep working, and intake history is kept. To stop reminders, disable or delete the schedule in Schedule.</string>
+    <string name="med_show_more">Show all</string>
+    <string name="med_show_less">Show less</string>
+    <string name="med_label_section">OpenFDA label information</string>
+    <string name="med_library_search">Search your library</string>
+    <string name="med_sort_name">By name</string>
+    <string name="med_sort_recent">Recently updated</string>
+    <string name="med_sort_scheduled">Scheduled first</string>
+    <string name="med_library_empty_title">Your library is empty</string>
+    <string name="med_library_empty_message">Find a medicine and tap “Save to library” to open it quickly and create schedules.</string>
+    <string name="med_library_no_match">No medicines in your library match “%1$s”.</string>
+    <string name="med_library_count">Saved: %1$d</string>
+    <string name="med_details_title">Medicine details</string>
+    <string name="med_field_missing">OpenFDA did not return this field for this label.</string>
+    <string name="med_brand">Brand name</string>
+    <string name="med_open_schedule_count">Schedules for this medicine: %1$d</string>
+    <string name="med_sign_in_hint">Sign in to save medicines and create schedules.</string>
+    <plurals name="med_query_too_long">
+        <item quantity="one">The query is too long: up to %1$d character.</item>
+        <item quantity="other">The query is too long: up to %1$d characters.</item>
+    </plurals>
+</resources>

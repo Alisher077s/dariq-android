@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 
 class JournalRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result =
-        if (JournalRepository(applicationContext).refresh()) Result.success() else Result.retry()
+        if (JournalRepository(applicationContext).refresh().updated) Result.success() else Result.retry()
 }
 
 object JournalUpdates {
