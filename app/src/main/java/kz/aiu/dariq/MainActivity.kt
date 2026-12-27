@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         notificationAllowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
             this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        vm.refreshReminderStatus()
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_DariQ)
@@ -103,6 +104,12 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     val saved by vm.saved.collectAsState(initial = emptyList())
     val schedules by vm.schedules.collectAsState(initial = emptyList())
     val logs by vm.logs.collectAsState(initial = emptyList())
+    val history by vm.history.collectAsState(initial = emptyList())
+    val week by vm.week.collectAsState(initial = null)
+    val nextDose by vm.nextDose.collectAsState(initial = null)
+    val sync by vm.sync.collectAsState(initial = kz.aiu.dariq.sync.SyncUiState())
+    val reminderStatus by vm.reminderStatus.collectAsState()
+    val editor by vm.editor.collectAsState()
     val feedback by vm.feedback.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val profileState by profile.state.collectAsState()
@@ -110,17 +117,29 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var formMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
     var formOpen by rememberSaveable { mutableStateOf(false) }
-    var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Offline start: the last server-confirmed account keeps access to its own local data.
+    var localAccount by rememberSaveable { mutableStateOf(false) }
+    val signedIn = profileState.user != null || localAccount
     val allMedicines = (stored + search.results).distinctBy { it.id }
     val selected = allMedicines.find { it.id == selectedId }
     val formMedicine = allMedicines.find { it.id == formMedicineId }
     val editing = schedules.find { it.schedule.id == editingId }?.schedule
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(profileState.user?.id, profileState.restoring, profileState.restoreDeferred) {
-        if (profileState.restoring || profileState.restoreDeferred) return@LaunchedEffect
+        if (profileState.restoring) return@LaunchedEffect
+        if (profileState.restoreDeferred && profileState.user == null) {
+            // A saved session exists but the server is unreachable: open only the account that was
+            // last confirmed by the server on this phone. A 401 later clears the session and this access.
+            val confirmed = DariqDatabase.activeOwner(context)
+            localAccount = confirmed != null
+            if (confirmed != null) vm.switchOwner(confirmed)
+            return@LaunchedEffect
+        }
+        localAccount = false
         vm.switchOwner(profileState.user?.id)
         if (profileState.user != null) profileOpen = true
         else { tab = 0; selectedId = null }
@@ -141,7 +160,7 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                         val active = tab == i && selected == null && !settingsOpen && !profileOpen
                         NavigationBarItem(selected = active,
                             onClick = {
-                                if (i >= 2 && profileState.user == null) profileOpen = true
+                                if (i >= 2 && !signedIn) profileOpen = true
                                 else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false }
                             },
                             icon = { NavigationIcon(i, active) },
@@ -187,12 +206,12 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                         item { SourceNotice() }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { if (profileState.user == null) profileOpen = true else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
+                                Button(onClick = { if (!signedIn) profileOpen = true else vm.saveMedicine(selected, !saved.any { it.id == selected.id }) }) {
                                     Text(tr(if (saved.any { it.id == selected.id }) "Убрать" else "Сохранить"))
                                 }
                                 OutlinedButton(onClick = {
-                                    if (profileState.user == null) profileOpen = true
-                                    else { formMedicineId = selected.id; editingId = null; formOpen = true }
+                                    if (!signedIn) profileOpen = true
+                                    else { formMedicineId = selected.id; editingId = null; vm.resetEditor(); formOpen = true }
                                 }) { Text(tr("Расписание")) }
                             }
                         }
@@ -213,60 +232,29 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                 0 -> JournalScreen(journal)
                 1 -> SearchPage(search, { vm.search(it) }, { selectedId = it.id })
                 2 -> MedicineList(saved, "Сохранённых препаратов пока нет", { selectedId = it.id })
-                3 -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { Text(tr("График приёма"), style = MaterialTheme.typography.headlineSmall) }
-                    if (!allowed) item {
-                        Column {
-                            Text(tr("Для напоминаний разрешите уведомления."))
-                            TextButton(onClick = requestPermission) { Text(tr("Разрешить уведомления")) }
-                        }
-                    }
-                    item { Text(tr("Напоминания могут задерживаться из-за ограничений Android."), style = MaterialTheme.typography.bodySmall) }
-                    if (schedules.isEmpty()) item { Text(tr("Откройте препарат в поиске и добавьте расписание.")) }
-                    items(schedules, key = { it.schedule.id }) { row ->
-                        val s = row.schedule
-                        Card {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(row.medicineName, style = MaterialTheme.typography.titleLarge)
-                                Text(tr("%02d:%02d · %s").format(s.hour, s.minute, s.dosage))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Switch(checked = s.enabled, onCheckedChange = { vm.toggle(s) })
-                                    Text(tr(if (s.enabled) "Ежедневно" else "Отключено"), Modifier.padding(start = 8.dp))
-                                }
-                                Row {
-                                    TextButton(onClick = { formMedicineId = s.medicineId; editingId = s.id; formOpen = true }) { Text(tr("Изменить")) }
-                                    TextButton(onClick = { deleteId = s.id }) { Text(tr("Удалить")) }
-                                }
-                            }
-                        }
-                    }
-                }
-                4 -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item { Text(tr("История приёма"), style = MaterialTheme.typography.headlineSmall) }
-                    if (logs.isEmpty()) item { Text(tr("Отмеченные приёмы появятся здесь.")) }
-                    items(logs, key = { it.id }) { log ->
-                        val name = schedules.find { it.schedule.id == log.scheduleId }?.medicineName ?: "Препарат"
-                        Card { Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(name, style = MaterialTheme.typography.titleMedium)
-                            Text(DateFormat.getDateTimeInstance().format(Date(log.scheduledAt)))
-                            Text(tr(log.status), color = MaterialTheme.colorScheme.primary)
-                        } }
-                    }
-                }
+                3 -> ScheduleTab(schedules, nextDose, reminderStatus, sync, allowed, requestPermission,
+                    onToggle = { vm.toggle(it) },
+                    onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
+                    onDelete = { deleteId = it.id },
+                    onCloudSync = { enabled, erase -> vm.setCloudSync(enabled, erase) },
+                    onSyncNow = { vm.syncNow() },
+                    onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) })
+                4 -> HistoryTab(history, week, onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) })
                 else -> Unit
             }
             }
         }
     }
+    // The dialog stays open with the typed values until Room confirms the save.
+    LaunchedEffect(editor.savedId) { if (editor.savedId != null) { formOpen = false; vm.resetEditor() } }
     if (formOpen && formMedicine != null) {
-        ScheduleDialog(formMedicine, editing, { formOpen = false }) { dosage, hour, minute ->
-            vm.saveSchedule(formMedicine, dosage, hour, minute, editing)
-            formOpen = false
+        ScheduleDialog(formMedicine, editing, editor, { formOpen = false; vm.resetEditor() }) { input ->
+            vm.saveSchedule(formMedicine, input, editing?.id)
         }
     }
     deleteId?.let { id ->
         AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(tr("Удалить расписание?")) },
-            text = { Text(tr("Связанная история приёма также будет удалена.")) },
+            text = { Text(tr("История приёма сохранится.")) },
             confirmButton = { TextButton(onClick = {
                 schedules.find { it.schedule.id == id }?.let { vm.delete(it.schedule) }; deleteId = null
             }) { Text(tr("Удалить")) } },
@@ -318,28 +306,3 @@ fun MedicineCard(medicine: Medicine, open: (Medicine) -> Unit) {
     }
 }
 
-@Composable
-fun ScheduleDialog(medicine: Medicine, existing: Schedule?, dismiss: () -> Unit, save: (String, Int, Int) -> Unit) {
-    var dosage by remember { mutableStateOf(existing?.dosage.orEmpty()) }
-    var hour by remember { mutableStateOf((existing?.hour ?: 9).toString().padStart(2, '0')) }
-    var minute by remember { mutableStateOf((existing?.minute ?: 0).toString().padStart(2, '0')) }
-    val h = hour.toIntOrNull()
-    val m = minute.toIntOrNull()
-    AlertDialog(onDismissRequest = dismiss, title = { Text(tr("Расписание")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(medicine.name)
-                Text(tr("Введите назначенную специалистом схему. Повтор каждый день."))
-                OutlinedTextField(dosage, { dosage = it }, label = { Text(tr("Дозировка по назначению")) })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(hour, { if (it.length <= 2 && it.all(Char::isDigit)) hour = it },
-                        Modifier.weight(1f), label = { Text(tr("Часы")) }, singleLine = true)
-                    OutlinedTextField(minute, { if (it.length <= 2 && it.all(Char::isDigit)) minute = it },
-                        Modifier.weight(1f), label = { Text(tr("Минуты")) }, singleLine = true)
-                }
-            }
-        },
-        confirmButton = { TextButton(enabled = dosage.isNotBlank() && h != null && h in 0..23 && m != null && m in 0..59,
-            onClick = { save(dosage, h!!, m!!) }) { Text(tr("Сохранить")) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Отмена")) } })
-}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="data_000" formatted="false">Апта күндері</string>
+  <string name="data_001" formatted="false">Басталу күні (ЖЖЖЖ-АА-КК)</string>
+  <string name="data_002" formatted="false">Аяқталу күні, міндетті емес</string>
+  <string name="data_003" formatted="false">Аптаның кемінде бір күнін таңдаңыз.</string>
+  <string name="data_004" formatted="false">Аяқталу күні басталу күнінен бұрын.</string>
+  <string name="data_005" formatted="false">Күн пішімін тексеріңіз: ЖЖЖЖ-АА-КК.</string>
+  <string name="data_006" formatted="false">%s дейін</string>
+  <string name="data_007" formatted="false">Қабылдау тарихы сақталады.</string>
+  <string name="data_008" formatted="false">Белгіленбеген</string>
+  <string name="data_009" formatted="false">Жоспарланған</string>
+  <string name="data_010" formatted="false">Белгіні күтуде</string>
+  <string name="data_011" formatted="false">%s кезінде белгіленді</string>
+  <string name="data_012" formatted="false">Осы апта: қабылданды %1$d, өткізілді %2$d, белгіленбеген %3$d</string>
+  <string name="data_013" formatted="false">Кестені сақтау: %d%%</string>
+  <string name="data_014" formatted="false">Келесі қабылдау: %s</string>
+  <string name="data_015" formatted="false">Нақты еске салғыштарға рұқсат жоқ. Еске салғыш кешігуі мүмкін.</string>
+  <string name="data_016" formatted="false">Нақты еске салғыштарға рұқсат беру</string>
+  <string name="data_017" formatted="false">Android баптауларында хабарландырулар өшірулі.</string>
+  <string name="data_018" formatted="false">Баптауларды ашу</string>
+  <string name="data_019" formatted="false">Бұлттық синхрондау</string>
+  <string name="data_020" formatted="false">Өшірулі. Деректер тек осы құрылғыда сақталады.</string>
+  <string name="data_021" formatted="false">Жіберуді күтуде: %d</string>
+  <string name="data_022" formatted="false">Синхрондалды</string>
+  <string name="data_023" formatted="false">Сервермен байланыс жоқ. Өзгерістер сақталды және кейін жіберіледі.</string>
+  <string name="data_024" formatted="false">Сессия аяқталды. Қайта кіріңіз, жергілікті деректер сақталды.</string>
+  <string name="data_025" formatted="false">Синхрондау қатесі. Кейінірек қайталаңыз.</string>
+  <string name="data_026" formatted="false">Синхрондауды қосу</string>
+  <string name="data_027" formatted="false">Өшіру</string>
+  <string name="data_028" formatted="false">Өшіріп, бұлттағы деректерді жою</string>
+  <string name="data_029" formatted="false">Қазір синхрондау</string>
+  <string name="data_030" formatted="false">Нұсқа қайшылығы: жазба басқа құрылғыда өзгертілген.</string>
+  <string name="data_031" formatted="false">Менің нұсқамды қалдыру</string>
+  <string name="data_032" formatted="false">Сервер нұсқасын алу</string>
+  <string name="data_033" formatted="false">Құрылғыларымды синхрондау үшін дәрілерімді, кестелерімді және қабылдау тарихын DariQ серверіне жіберуге рұқсат етемін.</string>
+  <string name="data_034" formatted="false">OpenFDA-ға сұраулар тым көп. Кэштегі деректер көрсетілді.</string>
+  <string name="data_035" formatted="false">Сақталуда…</string>
+  <string name="data_036" formatted="false">Кейбір өзгерістерді сервер қабылдамады.</string>
+  <string name="data_037" formatted="false">Сервермен байланыс жоқ. Құрылғыда сақталған деректер көрсетілді.</string>
+  <string name="data_038" formatted="false">Маман тағайындаған схема мен дозаны енгізіңіз. Қосымша дозаны есептемейді.</string>
+</resources>

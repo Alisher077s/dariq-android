@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="reminder_channel_name">Напоминания о приёме</string>
+  <string name="reminder_channel_description">Время приёма препаратов по вашему расписанию</string>
+  <string name="reminder_title">Пора принять: %1$s</string>
+  <string name="reminder_text" translatable="false">%1$s · %2$s</string>
+  <string name="reminder_public">DariQ: время приёма препарата</string>
+  <string name="reminder_taken">Принято</string>
+  <string name="reminder_skip">Пропустить</string>
+</resources>

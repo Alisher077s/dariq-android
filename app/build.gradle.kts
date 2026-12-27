@@ -2,6 +2,7 @@ import java.net.URI
 
 plugins {
     id("com.google.devtools.ksp")
+    id("androidx.room")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
@@ -52,6 +53,11 @@ android {
     }
 }
 
+// Exported schemas are versioned in git and used by MigrationTestHelper in androidTest.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
@@ -73,6 +79,11 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation("androidx.room:room-testing:2.8.4")
+    constraints {
+        // Room 2.8 schema bundles need serialization-core 1.8; another dependency still asks for 1.7.3.
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+    }
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
