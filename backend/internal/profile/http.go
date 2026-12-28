@@ -53,6 +53,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/admin/users", s.auth(s.list, true))
 	mux.HandleFunc("GET /api/v1/admin/users/{id}", s.auth(s.getUser, true))
 	mux.HandleFunc("PUT /api/v1/admin/users/{id}", s.auth(s.updateUser, true))
+	mux.HandleFunc("POST /api/v1/admin/users/{id}/block", s.auth(s.block(true), true))
+	mux.HandleFunc("POST /api/v1/admin/users/{id}/unblock", s.auth(s.block(false), true))
+	mux.HandleFunc("GET /api/v1/admin/audit", s.auth(s.auditLog, true))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -73,6 +76,8 @@ func fail(w http.ResponseWriter, err error) {
 		status, message = 401, "authentication required"
 	case errors.Is(err, ErrForbidden):
 		status, message = 403, "access denied"
+	case errors.Is(err, ErrBlocked):
+		status, message = 403, "account blocked"
 	case errors.Is(err, ErrNotFound):
 		status, message = 404, "not found"
 	case errors.Is(err, ErrConflict):
@@ -226,6 +231,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, ErrUnauthorized)
 		return
 	}
+	if record.Blocked {
+		fail(w, ErrBlocked)
+		return
+	}
 	if s.metrics != nil {
 		s.metrics.AuthLoginOK.Add(1)
 	}
@@ -270,6 +279,9 @@ func (s *Server) Authenticate(r *http.Request) (Record, error) {
 	}
 	if err != nil {
 		return Record{}, err
+	}
+	if record.Blocked {
+		return Record{}, ErrUnauthorized
 	}
 	return record, nil
 }
@@ -402,15 +414,58 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, 200, user)
 }
-func (s *Server) list(w http.ResponseWriter, r *http.Request) {
-	offset := 0
-	if raw := r.URL.Query().Get("offset"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n < 0 || n > 1000000 {
-			fail(w, ErrInvalid)
+func offsetParam(w http.ResponseWriter, r *http.Request) (int, bool) {
+	raw := r.URL.Query().Get("offset")
+	if raw == "" {
+		return 0, true
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 || n > 1000000 {
+		fail(w, ErrInvalid)
+		return 0, false
+	}
+	return n, true
+}
+
+// block blocks or unblocks another user's account. Administrator accounts cannot be blocked here,
+// so administrators cannot lock themselves or each other out.
+func (s *Server) block(blocked bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		subject, err := s.store.ByID(r.Context(), r.PathValue("id"))
+		if err != nil {
+			fail(w, err)
 			return
 		}
-		offset = n
+		if subject.Role == "admin" {
+			fail(w, ErrForbidden)
+			return
+		}
+		updated, err := s.store.SetBlocked(r.Context(), subject.ID, blocked, identity(r).ID)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		reply(w, 200, map[string]any{"id": updated.ID, "blocked": updated.Blocked})
+	}
+}
+
+func (s *Server) auditLog(w http.ResponseWriter, r *http.Request) {
+	offset, ok := offsetParam(w, r)
+	if !ok {
+		return
+	}
+	entries, err := s.store.AuditLog(r.Context(), 50, offset)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	reply(w, 200, map[string]any{"entries": entries, "nextOffset": offset + len(entries), "hasMore": len(entries) == 50})
+}
+
+func (s *Server) list(w http.ResponseWriter, r *http.Request) {
+	offset, ok := offsetParam(w, r)
+	if !ok {
+		return
 	}
 	records, err := s.store.List(r.Context(), 50, offset)
 	if err != nil {
@@ -427,6 +482,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
 		Role      string `json:"role"`
+		Blocked   bool   `json:"blocked"`
 	}
 	result := make([]summary, 0, len(records))
 	for _, record := range records {
@@ -435,7 +491,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 			fail(w, err)
 			return
 		}
-		result = append(result, summary{record.ID, record.Email, p.FirstName, p.LastName, record.Role})
+		result = append(result, summary{record.ID, record.Email, p.FirstName, p.LastName, record.Role, record.Blocked})
 	}
 	reply(w, 200, map[string]any{"users": result, "nextOffset": offset + len(result), "hasMore": len(result) == 50})
 }

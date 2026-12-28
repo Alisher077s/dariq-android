@@ -49,12 +49,14 @@ func TestPostgresStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	sql, err := migrations.Files.ReadFile("001_initial.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = db.Exec(ctx, string(sql)); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"001_initial.sql", "007_account_block.sql"} {
+		sql, err := migrations.Files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = db.Exec(ctx, string(sql)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	vault, err := NewVault(bytes.Repeat([]byte{3}, 32))
 	if err != nil {
@@ -95,5 +97,31 @@ func TestPostgresStore(t *testing.T) {
 	}
 	if _, err = store.SessionUser(ctx, token, time.Now()); err != ErrNotFound {
 		t.Fatalf("revocation: %v", err)
+	}
+
+	// Blocking ends live sessions, hides the account from session lookup and is audited.
+	if err = store.Session(ctx, token, id, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	blocked, err := store.SetBlocked(ctx, id, true, id)
+	if err != nil || !blocked.Blocked {
+		t.Fatalf("block: %v", err)
+	}
+	if _, err = store.SessionUser(ctx, token, time.Now()); err != ErrNotFound {
+		t.Fatalf("session survived the block: %v", err)
+	}
+	if err = db.QueryRow(ctx, "SELECT count(*) FROM sessions").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("sessions left: %d, %v", count, err)
+	}
+	if unblocked, err := store.SetBlocked(ctx, id, false, id); err != nil || unblocked.Blocked {
+		t.Fatalf("unblock: %v", err)
+	}
+	if _, err = store.SetBlocked(ctx, "missing", true, id); err != ErrNotFound {
+		t.Fatalf("unknown account: %v", err)
+	}
+	entries, err := store.AuditLog(ctx, 2, 0)
+	if err != nil || len(entries) != 2 || entries[0].Action != "user.unblock.admin" || entries[1].Action != "user.block.admin" ||
+		entries[0].ActorEmail == "" || entries[0].SubjectEmail == "" {
+		t.Fatalf("audit log: %+v, %v", entries, err)
 	}
 }

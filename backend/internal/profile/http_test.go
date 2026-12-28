@@ -220,3 +220,34 @@ func TestVaultAndValidation(t *testing.T) {
 		t.Fatal("sensitive fields without consent accepted")
 	}
 }
+
+func (m *memoryStore) SetBlocked(_ context.Context, id string, blocked bool, actor string) (Record, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.users[id]
+	if !ok {
+		return Record{}, ErrNotFound
+	}
+	u.Blocked = blocked
+	m.users[id] = u
+	action := "user.unblock.admin"
+	if blocked {
+		action = "user.block.admin"
+		for hash, session := range m.sessions {
+			if session.id == id {
+				delete(m.sessions, hash)
+			}
+		}
+	}
+	m.audits = append(m.audits, actor+":"+id+":"+action)
+	return u, nil
+}
+func (m *memoryStore) AuditLog(_ context.Context, limit, offset int) ([]AuditEntry, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	result := []AuditEntry{}
+	for i := len(m.audits) - 1 - offset; i >= 0 && len(result) < limit; i-- {
+		result = append(result, AuditEntry{ID: int64(i + 1), Action: m.audits[i]})
+	}
+	return result, nil
+}

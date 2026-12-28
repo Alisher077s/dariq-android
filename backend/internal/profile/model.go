@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/mail"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -13,6 +14,7 @@ var (
 	ErrInvalid      = errors.New("invalid input")
 	ErrUnauthorized = errors.New("unauthorized")
 	ErrForbidden    = errors.New("forbidden")
+	ErrBlocked      = errors.New("account blocked")
 )
 
 // Health fields are entered by the user. DariQ does not infer diagnoses.
@@ -37,6 +39,19 @@ type Record struct {
 	ID, Email, Role          string
 	PasswordHash, Ciphertext []byte
 	Version                  int64
+	Blocked                  bool
+}
+
+// AuditEntry is one administrative or account action. It names who acted on whom and when;
+// it never carries profile values, old or new.
+type AuditEntry struct {
+	ID           int64     `json:"id"`
+	Action       string    `json:"action"`
+	ActorID      string    `json:"actorId"`
+	ActorEmail   string    `json:"actorEmail"`
+	SubjectID    string    `json:"subjectId"`
+	SubjectEmail string    `json:"subjectEmail"`
+	CreatedAt    time.Time `json:"createdAt"`
 }
 
 func Email(s string) (string, error) {
