@@ -64,7 +64,7 @@ fun DariqTopBar(title: String?, onBack: () -> Unit, modifier: Modifier = Modifie
         }
         if (title != null) Text(title, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
         else Spacer(Modifier.weight(1f))
         actions()
     }

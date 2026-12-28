@@ -1,5 +1,11 @@
 package kz.aiu.dariq.ui.medicine
 
+import java.time.Instant
+import kz.aiu.dariq.ui.theme.DariqTheme
+import kz.aiu.dariq.ui.rememberUiFormats
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -8,7 +14,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,51 +49,61 @@ fun MedicineDetailsScreen(
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
     val sourceNotice = tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста.")
     val sections = listOf(
-        stringResource(R.string.med_brand) to medicine.name,
-        tr("Название вещества") to medicine.generic,
-        tr("Производитель") to medicine.manufacturer,
         tr("Действующие вещества") to medicine.ingredients,
         tr("Показания") to medicine.indications,
         tr("Предупреждения") to medicine.warnings,
         tr("Противопоказания") to medicine.contraindications,
     )
+    val listState = rememberLazyListState()
+    // Once the name has scrolled away, the bar carries it, so it is never half hidden.
+    val titleGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
     Column(modifier.fillMaxSize()) {
-        DariqTopBar(stringResource(R.string.med_details_title), onBack, Modifier.padding(horizontal = 4.dp))
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        DariqTopBar(if (titleGone) medicine.name else stringResource(R.string.med_details_title), onBack,
+            Modifier.padding(horizontal = 4.dp)) {
+            HeartButton(saved, medicine.name, { if (saved) confirmRemove = true else onSave(true) })
+        }
+        LazyColumn(Modifier.fillMaxSize(), listState,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(medicine.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold)
-                    if (medicine.generic.isNotBlank()) Text(medicine.generic, style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (saved || scheduleCount > 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (saved) Badge(Glyph.BookmarkFilled, stringResource(R.string.med_saved_badge))
-                        if (scheduleCount > 0) Badge(Glyph.Clock, stringResource(R.string.med_schedules_count, scheduleCount))
-                    }
+                Column(Modifier.contentWidth().medicineShared(medicine.id).heroBackground().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    MedicineArt(Modifier.fillMaxWidth().height(130.dp))
+                    Text(stringResource(R.string.med_art_caption), color = DariqTheme.colors.onHero,
+                        style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 }
             }
             item {
+                Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(medicine.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+                    if (medicine.generic.isNotBlank()) Text(stringResource(R.string.med_substance_line, medicine.generic),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(sourceLine(medicine), style = MaterialTheme.typography.labelMedium, color = DariqTheme.colors.info)
+                    if (scheduleCount > 0) Badge(Glyph.Clock, stringResource(R.string.med_schedules_count, scheduleCount), Modifier.padding(top = 4.dp))
+                }
+            }
+            item { FactsCard(medicine, Modifier.contentWidth()) }
+            item {
                 Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (!signedIn) NoticeBanner(stringResource(R.string.med_sign_in_hint), glyph = Glyph.Lock)
                     PrimaryActionButton(stringResource(R.string.med_add_schedule), onAddSchedule,
                         Modifier.fillMaxWidth().testTag("add-schedule"), glyph = Glyph.Plus)
                     // The label flips only after Room reports the change, so it never claims an unsaved state.
-                    AnimatedContent(saved, transitionSpec = { (fadeIn() + scaleIn(initialScale = .92f)) togetherWith fadeOut() },
+                    AnimatedContent(saved, transitionSpec = { fadeIn() togetherWith fadeOut() },
                         label = "library state", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { inLibrary ->
                         SecondaryActionButton(
                             stringResource(if (inLibrary) R.string.med_remove_library else R.string.med_save_library),
-                            onClick = { if (inLibrary && signedIn) confirmRemove = true else onSave(!inLibrary) },
+                            onClick = { if (inLibrary) confirmRemove = true else onSave(true) },
                             modifier = Modifier.fillMaxWidth().testTag("library-toggle"),
-                            glyph = if (inLibrary) Glyph.BookmarkFilled else Glyph.Bookmark)
+                            glyph = if (inLibrary) Glyph.HeartFilled else Glyph.Heart)
                     }
+                    if (!signedIn) NoticeBanner(stringResource(R.string.fav_guest_hint), glyph = Glyph.Info)
                     if (scheduleCount > 0) TextButton(onClick = onOpenSchedules) {
                         Text(stringResource(R.string.med_open_schedule_count, scheduleCount))
                     }
                 }
             }
             item {
-                NoticeBanner(sourceNotice, Modifier.contentWidth(), Glyph.Info, StateTone.Warning)
+                NoticeBanner(sourceNotice, Modifier.contentWidth(), Glyph.Alert, StateTone.Warning)
             }
             item { SectionHeader(stringResource(R.string.med_label_section), Modifier.contentWidth()) }
             sections.forEachIndexed { index, (title, value) ->
@@ -107,12 +122,39 @@ fun MedicineDetailsScreen(
     }
 }
 
+/** The structured fields, each with its value or an honest "not given". */
+@Composable
+private fun FactsCard(medicine: Medicine, modifier: Modifier) {
+    val formats = rememberUiFormats()
+    val facts = listOf(
+        stringResource(R.string.filter_substance) to medicine.generic,
+        stringResource(R.string.filter_route) to medicine.route.lowercase().replaceFirstChar(Char::uppercase),
+        stringResource(R.string.filter_maker) to medicine.manufacturer,
+        stringResource(R.string.med_fact_source) to stringResource(R.string.source_openfda),
+        stringResource(R.string.med_fact_label_date) to labelDate(medicine)?.let(formats::date).orEmpty(),
+        stringResource(R.string.med_fact_fetched) to if (medicine.fetchedAt > 0)
+            formats.date(Instant.ofEpochMilli(medicine.fetchedAt).atZone(formats.zone).toLocalDate()) else "",
+    )
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            facts.forEachIndexed { index, (label, value) ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                // Label above value: long manufacturers and large fonts never collide.
+                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) { }) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value.ifBlank { stringResource(R.string.med_not_given) }, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+}
+
 /** One label field; long text starts collapsed and can be expanded. Text is selectable for copying. */
 @Composable
 private fun LabelSection(title: String, value: String, modifier: Modifier = Modifier) {
     val long = value.length > MedicineUi.COLLAPSE_AFTER
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(16.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
