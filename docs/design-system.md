@@ -2,31 +2,33 @@
 
 ## Direction
 
-The journal opens with a blue–teal illustrated header. The D mark and medical cross appear in the launcher, startup window and app header. Coral is reserved for small decorative accents. Text and controls use Material color roles in both light and dark themes.
+Emerald is the brand base. A teal → blue → indigo gradient with two soft glows marks only the large
+accent blocks (next intake, search header, medicine picture, profile header). Coral marks important
+statuses. Ordinary cards are solid. The DariQ mark and its blue–teal tile are unchanged.
 
-| Role | Light palette |
-| --- | --- |
-| Primary | #2455AC |
-| Secondary | #096B78 |
-| Decorative accent | #E86C60 |
-| Page | #F1F5FB |
-| Text | #172943 |
+| Role | Light | Dark |
+| --- | --- | --- |
+| Page / card | `#F3F8F7` / `#FFFFFF` | `#071311` / `#10201D` |
+| Primary | `#00695C` | `#55DCC4` |
+| Info (reference data) | `#2455AC` | `#9DBBF5` |
+| Error / warning | `#B03A31` / `#9C4A2C` | `#FF9F92` / `#FFB59B` |
+| Hero gradient | `#00796B → #1B5FB8 → #4338CA` | `#0B5D52 → #14427F → #2E2774` |
 
-The dark palette uses navy surfaces and lighter blue, teal and coral foregrounds. Brand gradients are used for the journal header and primary actions. Form fields, article text and data tables retain solid surfaces.
+Tokens are in `ui/theme/Theme.kt` and `ui/theme/Tokens.kt`; contrast is covered by `ThemeContrastTest`.
 
 ## Motion
 
-The system launch icon animates on Android 12 and later. A brief, skippable Compose launch overlay follows the first activity creation. It does not wait for the network. The journal illustration and footer have slow decorative motion. Navigation and button states animate, and loading indicators reflect actual requests. Decorative motion follows the device animator setting.
+| What | Where | Duration |
+| --- | --- | --- |
+| Launch mark and glow (skipped when a reminder opens the app) | `design/Brand.kt` | 600 ms |
+| Tab indicator | `design/NavBar.kt` | spring |
+| Card → medicine details (shared bounds) | `design/Shared.kt` | about 300 ms |
+| Favorite heart | `design/HeartButton.kt` | 340 ms |
+| Intake mark and progress ring | `ui/today/TodayScreen.kt` | 300–500 ms |
+| Skeleton shimmer, only while loading | `design/Skeleton.kt` | 1.2 s cycle |
+| Empty and error blocks | `design/States.kt` | 300 ms |
 
-## References
-
-- [Android splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen)
-- [Compose animation guide](https://developer.android.com/develop/ui/compose/animation/quick-guide)
-- [Material motion](https://m3.material.io/styles/motion)
-- [Material color roles](https://m3.material.io/styles/color/the-color-system/)
-- [Compose accessibility defaults](https://developer.android.com/develop/ui/compose/accessibility/api-defaults)
-
-Check the interface on small screens, in both themes and with TalkBack and animations disabled before release.
+With system animations off (`motionEnabled()`): no shimmer, no shared transition, no slide or spring.
 
 ## Components (`app/src/main/java/kz/aiu/dariq/design/` and `ui/`)
 

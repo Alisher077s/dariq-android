@@ -37,7 +37,10 @@
 
 ### Негізгі мүмкіндіктер
 
-- OpenFDA арқылы дәріні сауда немесе жалпы атауы бойынша іздеу, қолжетімді сипаттамалар мен ескертулерді көру.
+- OpenFDA арқылы дәріні іздеу, өндіруші, әсер етуші зат және енгізу жолы бойынша сүзу; дереккөз бен күні көрсетіледі.
+- Қонақ таңдаулыларды телефонда сақтайды; кіргеннен кейін олар аккаунтқа өтеді.
+- «Бүгін» экраны: келесі қабылдау, күндік кесте және нақты белгілер.
+- Әкімші аккаунтты бұғаттай алады және әрекеттер журналын көреді.
 - Дәрілерді жеке кітапханаға сақтау, күнделікті қабылдау кестесін құру, өзгерту, уақытша өшіру немесе жою.
 - Жергілікті еске салғыштардан «Қабылданды» немесе «Өткізілді» әрекетін таңдап, тарихты қарау.
 - Журналда Қазақстан Республикасы Денсаулық сақтау министрлігі мен FDA материалдарын оқу, бетбелгі қою және сақталған материалдарды офлайн қарау.
@@ -57,7 +60,10 @@ Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және
 
 ### Возможности
 
-- Поиск по торговому или общему названию через OpenFDA, просмотр доступных сведений и предупреждений.
+- Поиск через OpenFDA с фильтрами по производителю, веществу и пути введения; у данных указаны источник и дата.
+- Гость сохраняет избранное на телефоне; после входа оно переходит в аккаунт.
+- Экран «Сегодня»: следующий приём, расписание дня и фактические отметки.
+- Администратор может блокировать аккаунты и смотреть журнал действий.
 - Личная библиотека препаратов, создание, изменение, отключение и удаление ежедневных расписаний.
 - Локальные напоминания с действиями «Принято» и «Пропущено», история отметок.
 - Журнал материалов Минздрава Казахстана и FDA, закладки и чтение сохранённых материалов без сети.
@@ -77,7 +83,10 @@ Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и
 
 ### Features
 
-- Search OpenFDA by brand or generic name and view available label information and warnings.
+- Search OpenFDA, filter by manufacturer, substance and route; every result shows its source and date.
+- Guests keep favorites on the phone; signing in moves them to the account.
+- "Today" home: next intake, the day plan and what was actually marked.
+- Administrators can block accounts and read the activity log.
 - Save medicines to a personal library and create, edit, disable or delete daily schedules.
 - Receive local reminders, mark doses as taken or skipped, and review recorded actions.
 - Read journal articles from Kazakhstan’s Ministry of Health and the FDA, bookmark them, and access cached content offline.

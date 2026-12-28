@@ -6,6 +6,12 @@ keeps its own saved state (`SaveableStateHolder`), so switching tabs and rotatin
 scroll position, filters and typed text. Passwords are the exception: they are kept only in
 memory.
 
+## Navigation
+
+- Guest: Journal · Search · Favorites · Sign in.
+- Signed in: Today · Search · Mine · Schedule · Journal. History opens from Today; profile and settings from the header.
+- The medicine details screen hides the bottom bar.
+
 ## 1. Guest reads the journal
 
 Journal (tab 0) → category chip or "Search and filters" → article → reader → Save (offline) → Back.
@@ -35,7 +41,11 @@ Search (tab 1) → type (max 80 characters, IME Search) → results → details.
 Details show the OpenFDA label in sections (long ones collapsed), a reference-data notice, Save to
 library and Add schedule.
 
-## 3. Guest action continues after sign-in
+## 3. Guest favorites and actions that need an account
+
+A guest saves favorites on the phone; after sign-in they move to the account. Scheduling still asks to sign in first.
+
+### Continuing after sign-in
 
 Guest taps Medicines, Schedule or History, or "Add schedule" on a medicine → Profile (sign in) →
 after sign-in the app returns to that tab, or to that medicine with the editor open. The medicine
