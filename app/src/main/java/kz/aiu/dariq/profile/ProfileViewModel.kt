@@ -16,7 +16,8 @@ import org.json.JSONObject
 data class ProfileState(
     val user: ProfileUser? = null, val restoring: Boolean = true, val restoreDeferred: Boolean = false, val busy: Boolean = false, val error: String? = null,
     val admins: List<AdminSummary> = emptyList(), val nextOffset: Int = 0, val hasMore: Boolean = false,
-    val selected: ProfileUser? = null
+    val selected: ProfileUser? = null,
+    val audit: List<AuditRecord> = emptyList(), val auditOffset: Int = 0, val auditMore: Boolean = false
 )
 
 class ProfileViewModel(app: Application) : AndroidViewModel(app) {
@@ -59,7 +60,7 @@ class ProfileViewModel(app: Application) : AndroidViewModel(app) {
             catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 if (BuildConfig.DEBUG) Log.w("DariQProfile", e.javaClass.name + " " + e.stackTrace.take(5).joinToString())
-                val message = when ((e as? ApiFailure)?.status) {
+                val message = if ((e as? ApiFailure)?.blocked == true) BLOCKED_MESSAGE else when ((e as? ApiFailure)?.status) {
                     400 -> "Проверьте введённые данные."
                     401 -> "Проверьте email и пароль или войдите снова."
                     403 -> "Недостаточно прав для этого действия."
@@ -97,7 +98,8 @@ class ProfileViewModel(app: Application) : AndroidViewModel(app) {
         val array = result.getJSONArray("users")
         val users = (0 until array.length()).map { i ->
             val u = array.getJSONObject(i)
-            AdminSummary(u.getString("id"),u.getString("email"),u.getString("firstName"),u.getString("lastName"))
+            AdminSummary(u.getString("id"),u.getString("email"),u.getString("firstName"),u.getString("lastName"),
+                u.optString("role", "user"), u.optBoolean("blocked"))
         }
         mutable.value = mutable.value.copy(admins = if (reset) users else mutable.value.admins + users,
             nextOffset = result.getInt("nextOffset"), hasMore = result.getBoolean("hasMore"))
@@ -105,6 +107,23 @@ class ProfileViewModel(app: Application) : AndroidViewModel(app) {
     fun selectUser(id: String) = perform {
         val selected = ProfileUser.from(call("GET", "admin/users/$id"))
         mutable.value = mutable.value.copy(selected = selected)
+    }
+    /** The server decides who may do this; the list only reflects what it confirmed. */
+    fun setBlocked(id: String, blocked: Boolean) = perform {
+        val result = call("POST", "admin/users/$id/${if (blocked) "block" else "unblock"}")
+        val now = result.getBoolean("blocked")
+        mutable.value = mutable.value.copy(admins = mutable.value.admins.map { if (it.id == id) it.copy(blocked = now) else it })
+    }
+    fun loadAudit(reset: Boolean = true) = perform {
+        val offset = if (reset) 0 else mutable.value.auditOffset
+        val result = call("GET", "admin/audit?offset=$offset")
+        val array = result.getJSONArray("entries")
+        val entries = (0 until array.length()).map { i ->
+            val e = array.getJSONObject(i)
+            AuditRecord(e.getLong("id"), e.getString("action"), e.optString("actorEmail"), e.optString("subjectEmail"), e.optString("createdAt"))
+        }
+        mutable.value = mutable.value.copy(audit = if (reset) entries else mutable.value.audit + entries,
+            auditOffset = result.getInt("nextOffset"), auditMore = result.getBoolean("hasMore"))
     }
     fun clearSelected() { mutable.value = mutable.value.copy(selected = null, error = null) }
     fun clearError() { mutable.value = mutable.value.copy(error = null) }
@@ -117,4 +136,6 @@ class ProfileViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { api.request("POST", "auth/logout", token = old) }
         }
     }
+
+    companion object { const val BLOCKED_MESSAGE = "blocked-account" }
 }

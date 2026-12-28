@@ -37,9 +37,13 @@ data class ProfileUser(val id: String, val email: String, val role: String,
             PersonalProfile.from(o.getJSONObject("profile")), o.getLong("version"))
     }
 }
-data class AdminSummary(val id: String, val email: String, val firstName: String, val lastName: String)
+data class AdminSummary(val id: String, val email: String, val firstName: String, val lastName: String,
+    val role: String = "user", val blocked: Boolean = false)
 
-class ApiFailure(val status: Int) : Exception("API request failed")
+/** One administrative action: who, what, on whom and when. It never carries profile values. */
+data class AuditRecord(val id: Long, val action: String, val actorEmail: String, val subjectEmail: String, val createdAt: String)
+
+class ApiFailure(val status: Int, val blocked: Boolean = false) : Exception("API request failed")
 
 class ProfileApi {
     private val client = OkHttpClient.Builder()
@@ -54,7 +58,8 @@ class ProfileApi {
         val payload = (body ?: JSONObject()).toString().toRequestBody("application/json".toMediaType())
         request.method(method, if (method == "GET") null else payload)
         client.newCall(request.build()).execute().use { response ->
-            if (!response.isSuccessful) throw ApiFailure(response.code)
+            if (!response.isSuccessful) throw ApiFailure(response.code,
+                response.code == 403 && response.body?.string().orEmpty().contains("account blocked"))
             return JSONObject(response.body?.string() ?: "{}")
         }
     }
