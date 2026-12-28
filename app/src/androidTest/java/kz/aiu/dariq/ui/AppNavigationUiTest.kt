@@ -21,10 +21,19 @@ class AppNavigationUiTest {
         compose.onAllNodesWithContentDescription(tr("Профиль")).fetchSemanticsNodes().isNotEmpty()
     }
 
-    @Test fun guestOpeningScheduleIsSentToSignIn() {
+    // Guests no longer have account-only tabs: their bar is journal, search, favorites and sign in.
+    @Test fun guestBarHasNoAccountTabsAndSignInOpensTheForm() {
         waitForApp()
-        compose.onNode(hasText(tr("График")) and hasClickAction()).performClick()
+        compose.onNodeWithTag("tab-today").assertDoesNotExist()
+        compose.onNodeWithTag("tab-schedule").assertDoesNotExist()
+        compose.onNodeWithTag("tab-login").performClick()
         compose.onNodeWithText(tr("Вход в DariQ")).assertIsDisplayed()
+    }
+
+    @Test fun guestCanOpenFavoritesWithoutAnAccount() {
+        waitForApp()
+        compose.onNodeWithTag("tab-library").performClick()
+        compose.onNodeWithText(tr("Вход в DariQ")).assertDoesNotExist()
     }
 
     @Test fun failedSignInShowsAnError() {
@@ -33,7 +42,7 @@ class AppNavigationUiTest {
         compose.onNodeWithText("Email").performTextInput("test.user@example.test")
         // Fictional test value; it is not a real account.
         compose.onNodeWithText(tr("Пароль")).performTextInput("not-a-real-password")
-        compose.onNode(hasText(tr("Войти")) and hasClickAction()).performClick()
+        compose.onNode(hasText(tr("Войти")) and hasClickAction() and !hasTestTag("tab-login")).performClick()
         val expected = listOf(tr("Не удалось связаться с сервером."), tr("Проверьте email и пароль или войдите снова."),
             tr("Сервис временно недоступен. Повторите позже."))
         compose.waitUntil(timeoutMillis = 20_000) {

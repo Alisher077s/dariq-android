@@ -1,5 +1,9 @@
 package kz.aiu.dariq
 
+import kz.aiu.dariq.ui.today.TodayScreen
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -15,8 +19,6 @@ import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -49,10 +51,13 @@ import kz.aiu.dariq.ui.medicine.*
 import kz.aiu.dariq.ui.schedule.ScheduleEditor
 import kz.aiu.dariq.ui.schedule.ScheduleScreen
 import kz.aiu.dariq.ui.theme.DariQTheme
-import java.text.DateFormat
-import java.util.Date
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_FROM_REMINDER = "kz.aiu.dariq.FROM_REMINDER"
+    }
+    // Counts reminder taps while the app is open, so each one brings "Today" forward.
+    private var reminderOpens by mutableIntStateOf(0)
     private var appearance by mutableStateOf("system")
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppPreferences.localized(newBase))
@@ -74,10 +79,16 @@ class MainActivity : ComponentActivity() {
             this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         vm.refreshReminderStatus()
     }
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_FROM_REMINDER, false)) reminderOpens++
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_DariQ)
         super.onCreate(savedInstanceState)
+        AppPreferences.migrateToSystemLocale(this)
         appearance = AppPreferences.theme(this)
+        val fromReminder = intent.getBooleanExtra(EXTRA_FROM_REMINDER, false)
         enableEdgeToEdge()
         Reminders.channel(this)
         setContent {
@@ -86,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 else -> isSystemInDarkTheme()
             }
-            var intro by remember { mutableStateOf(savedInstanceState == null) }
+            var intro by remember { mutableStateOf(savedInstanceState == null && !fromReminder) }
             LaunchedEffect(dark, intro) {
                 val bars = if (dark || intro) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
@@ -99,8 +110,9 @@ class MainActivity : ComponentActivity() {
                             val languageChanged = language != AppPreferences.language(this@MainActivity)
                             AppPreferences.save(this@MainActivity, language, theme)
                             appearance = theme
-                            if (languageChanged) recreate()
-                        }, permissionDenied = notificationDenied) {
+                            // From Android 13 the system recreates the activity itself.
+                            if (languageChanged && Build.VERSION.SDK_INT < 33) recreate()
+                        }, permissionDenied = notificationDenied, reminderOpens = reminderOpens) {
                             if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                     }
@@ -111,14 +123,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit,
-    permissionDenied: Boolean = false, requestPermission: () -> Unit) {
+    permissionDenied: Boolean = false, reminderOpens: Int = 0, requestPermission: () -> Unit) {
     val search by vm.search.collectAsState()
     val stored by vm.medicines.collectAsState(initial = emptyList())
     val saved by vm.saved.collectAsState(initial = emptyList())
     val schedules by vm.schedules.collectAsState(initial = emptyList())
-    val logs by vm.logs.collectAsState(initial = emptyList())
     val history by vm.history.collectAsState(initial = emptyList())
     val week by vm.week.collectAsState(initial = null)
     val weekOffset by vm.weekOffset.collectAsState()
@@ -127,11 +139,12 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     val reminderStatus by vm.reminderStatus.collectAsState()
     val editor by vm.editor.collectAsState()
     val feedback by vm.feedback.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val profileState by profile.state.collectAsState()
     var profileOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Null until the session is known: then a guest starts on the journal and a user on "Today".
+    var tab by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var formMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -139,8 +152,9 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     // Offline start: the last server-confirmed account keeps access to its own local data.
     var localAccount by rememberSaveable { mutableStateOf(false) }
     val signedIn = profileState.user != null || localAccount
+    val current = tab ?: if (signedIn) "today" else "journal"
     // What a guest wanted before being sent to sign in: a tab, or the schedule editor for a medicine.
-    var pendingTab by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingTab by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingMedicineId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingEditor by rememberSaveable { mutableStateOf(false) }
     // Signing in switches the database and clears search results; keep the chosen label in memory.
@@ -156,13 +170,20 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     val editing = schedules.find { it.schedule.id == editingId }?.schedule
     val snackbar = remember { SnackbarHostState() }
     fun clearPending() { pendingTab = null; pendingMedicineId = null; pendingEditor = false }
-    fun requireSignIn(tabAfter: Int? = null, medicine: Medicine? = null, openEditor: Boolean = false) {
+    fun open(destination: String) { tab = destination; selectedId = null; profileOpen = false; settingsOpen = false; clearPending() }
+    fun requireSignIn(tabAfter: String? = null, medicine: Medicine? = null, openEditor: Boolean = false) {
         pendingTab = tabAfter
         pendingMedicineId = medicine?.id
         pendingEditor = openEditor
         if (medicine != null) heldMedicine = medicine
         settingsOpen = false
         profileOpen = true
+    }
+    fun toggleSaved(medicine: Medicine, save: Boolean) {
+        // The user row may not be cached yet (a fresh search result), so keep the label at hand.
+        heldMedicine = medicine
+        vm.saveMedicine(medicine, save)
+        vm.announce(if (save) "fav-added" else "fav-removed")
     }
     LaunchedEffect(profileState.user?.id, profileState.restoring, profileState.restoreDeferred) {
         if (profileState.restoring) return@LaunchedEffect
@@ -178,118 +199,149 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
         val userId = profileState.user?.id
         vm.switchOwner(userId)
         if (userId == handledUser) return@LaunchedEffect
+        val wasSignedIn = handledUser != null
         handledUser = userId
         if (userId != null) {
             // Continue what the guest started; otherwise stay where the user is.
             val medicineId = pendingMedicineId
             val nextTab = pendingTab
             if (medicineId != null) {
-                tab = 1; selectedId = medicineId; profileOpen = false
+                tab = "search"; selectedId = medicineId; profileOpen = false
                 if (pendingEditor) { formMedicineId = medicineId; editingId = null; vm.resetEditor(); formOpen = true }
             } else if (nextTab != null) {
                 tab = nextTab; selectedId = null; profileOpen = false
             }
             clearPending()
-        } else { tab = 0; selectedId = null; clearPending(); heldMedicine = null }
+        } else if (wasSignedIn) { tab = "journal"; selectedId = null; clearPending(); heldMedicine = null }
     }
+    LaunchedEffect(reminderOpens) { if (reminderOpens > 0) open(if (signedIn) "today" else "journal") }
+    val favoriteAdded = stringResource(R.string.fav_added)
+    val favoriteRemoved = stringResource(R.string.fav_removed)
     LaunchedEffect(feedback) {
-        feedback?.let { snackbar.showSnackbar(translate(context, it)); vm.clearFeedback() }
+        feedback?.let {
+            val text = when (it) {
+                "fav-added" -> favoriteAdded
+                "fav-removed" -> favoriteRemoved
+                else -> translate(context, it)
+            }
+            snackbar.showSnackbar(text); vm.clearFeedback()
+        }
     }
+    androidx.activity.compose.BackHandler(current == "history" && selected == null && !settingsOpen && !profileOpen) { tab = "today" }
     androidx.activity.compose.BackHandler(settingsOpen && !profileOpen) { settingsOpen = false }
     androidx.activity.compose.BackHandler(selected != null && !settingsOpen && !profileOpen) { selectedId = null }
     androidx.activity.compose.BackHandler(profileOpen) { profileOpen = false; clearPending() }
-    // A short landscape phone needs the height for content; the decorative footer goes first.
-    val windowHeight = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
-    val compactHeight = with(androidx.compose.ui.platform.LocalDensity.current) { windowHeight.toDp() } < 480.dp
+
+    val items = if (signedIn) listOf(
+        NavItem("today", stringResource(R.string.nav_today), Glyph.Sun),
+        NavItem("search", stringResource(R.string.nav_search), Glyph.Search),
+        NavItem("library", stringResource(R.string.nav_mine), Glyph.Pill),
+        NavItem("schedule", stringResource(R.string.nav_schedule), Glyph.Calendar),
+        NavItem("journal", stringResource(R.string.nav_journal), Glyph.News),
+    ) else listOf(
+        NavItem("journal", stringResource(R.string.nav_journal), Glyph.Home),
+        NavItem("search", stringResource(R.string.nav_search), Glyph.Search),
+        NavItem("library", stringResource(R.string.nav_favorites), Glyph.Heart),
+        NavItem("login", stringResource(R.string.nav_login), Glyph.User),
+    )
+    val route = when {
+        profileOpen -> "profile"
+        settingsOpen -> "settings"
+        selected != null -> "medicine:${selected.id}"
+        else -> "tab:$current"
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            Column {
-                if (!compactHeight) DariqFooter()
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    listOf("Журнал", "Поиск", "Препараты", "График", "История").forEachIndexed { i, title ->
-                        val active = tab == i && selected == null && !settingsOpen && !profileOpen
-                        NavigationBarItem(selected = active,
-                            onClick = {
-                                if (i >= 2 && !signedIn) requireSignIn(tabAfter = i)
-                                else { tab = i; selectedId = null; settingsOpen = false; profileOpen = false; clearPending() }
-                            },
-                            icon = { NavigationIcon(i, active) },
-                            label = { Text(tr(title), maxLines = 1, style = MaterialTheme.typography.labelSmall) })
-                    }
-                }
-            }
+            // The details screen has its own actions and hides the bar.
+            if (selected == null || profileOpen || settingsOpen) DariqNavBar(items,
+                selected = when {
+                    profileOpen -> if (signedIn) null else "login"
+                    settingsOpen -> null
+                    current == "history" -> "today"
+                    else -> current
+                },
+                onSelect = { key ->
+                    if (key == "login") { selectedId = null; settingsOpen = false; clearPending(); profileOpen = true }
+                    else open(key)
+                })
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!route.startsWith("medicine:")) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 DariqBrand(Modifier.weight(1f))
                 HeaderIcon(true, tr("Профиль")) { profileOpen = true }
                 HeaderIcon(false, tr("Настройки")) { settingsOpen = true; profileOpen = false }
             }
             val routeState = rememberSaveableStateHolder()
-            val route = when {
-                profileOpen -> "profile"
-                settingsOpen -> "settings"
-                selected != null -> "medicine:${selected.id}"
-                else -> "tab:$tab"
-            }
-            AnimatedContent(targetState = route, modifier = Modifier.weight(1f),
-                transitionSpec = {
-                    // Tabs slide in the direction of the bar; nested screens come from the right and leave to it.
-                    val forward = routeDepth(targetState) >= routeDepth(initialState)
-                    val sign = if (forward) 1 else -1
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { sign * it / 14 }) togetherWith
-                        (fadeOut(tween(130)) + slideOutHorizontally(tween(220)) { -sign * it / 14 })
-                }, label = "DariQ navigation") { screen ->
-            // Each route keeps its own saved state (typed text, scroll) while another route is shown.
-            routeState.SaveableStateProvider(screen) {
-            if (screen == "profile") {
-                ProfileScreen(profile, saved, schedules, logs, close = { profileOpen = false; clearPending() },
-                    openSearch = { profileOpen = false; tab = 1; selectedId = null },
-                    openSchedule = { profileOpen = false; tab = 3; selectedId = null })
-            } else if (screen == "settings") {
-                SettingsScreen(AppPreferences.language(context), AppPreferences.theme(context), onSettingsChange) {
-                    settingsOpen = false
+            val motion = motionEnabled()
+            SharedTransitionLayout(Modifier.weight(1f)) {
+                AnimatedContent(targetState = route,
+                    transitionSpec = {
+                        // The old screen leaves before the new one appears, so two screens never show through each other.
+                        (fadeIn(tween(if (motion) 200 else 90, delayMillis = 90))) togetherWith fadeOut(tween(90))
+                    }, label = "DariQ navigation") { screen ->
+                    CompositionLocalProvider(LocalSharedScope provides this@SharedTransitionLayout, LocalRouteScope provides this) {
+                        // Each route keeps its own saved state (typed text, scroll) while another route is shown.
+                        routeState.SaveableStateProvider(screen) {
+                            if (screen == "profile") {
+                                val language = AppPreferences.language(context)
+                                ProfileScreen(profile, saved, close = { profileOpen = false; clearPending() },
+                                    openSettings = { profileOpen = false; settingsOpen = true },
+                                    openHistory = { open("history") },
+                                    language = when (language) { "kk" -> "Қазақша"; "ru" -> "Русский"; "en" -> "English"
+                                        else -> stringResource(R.string.language_system) },
+                                    theme = tr(when (AppPreferences.theme(context)) { "light" -> "Светлая"; "dark" -> "Тёмная"; else -> "Системная" }),
+                                    remindersAllowed = reminderStatus.notificationsPermitted && reminderStatus.notificationsEnabled &&
+                                        reminderStatus.channelEnabled)
+                            } else if (screen == "settings") {
+                                SettingsScreen(AppPreferences.language(context), AppPreferences.theme(context), onSettingsChange,
+                                    { settingsOpen = false }, reminderStatus)
+                            } else if (screen.startsWith("medicine:")) {
+                                val medicine = allMedicines.find { it.id == screen.removePrefix("medicine:") }
+                                    // Route is only "medicine:" while the label exists; this guards the exit animation frame.
+                                    ?: return@SaveableStateProvider
+                                key(medicine.id) {
+                                    MedicineDetailsScreen(medicine, saved = medicine.id in savedIds,
+                                        scheduleCount = schedules.count { it.schedule.medicineId == medicine.id }, signedIn = signedIn,
+                                        onBack = { selectedId = null },
+                                        onSave = { toggleSaved(medicine, it) },
+                                        onAddSchedule = {
+                                            if (!signedIn) requireSignIn(medicine = medicine, openEditor = true)
+                                            else { formMedicineId = medicine.id; editingId = null; vm.resetEditor(); formOpen = true }
+                                        },
+                                        onOpenSchedules = { open("schedule") })
+                                }
+                            } else when (screen.removePrefix("tab:")) {
+                                "journal" -> JournalScreen(journal)
+                                "search" -> SearchScreen(search, { vm.search(it) }, { heldMedicine = it; selectedId = it.id }, savedIds,
+                                    onToggleSaved = ::toggleSaved)
+                                "library" -> LibraryScreen(saved, schedules, onOpen = { heldMedicine = it; selectedId = it.id },
+                                    onFind = { tab = "search" }, onRemove = { toggleSaved(it, false) })
+                                "today" -> TodayScreen(history, nextDose,
+                                    onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) },
+                                    onHistory = { tab = "history" }, onLibrary = { tab = "library" },
+                                    onSchedule = { tab = "schedule" }, onFind = { tab = "search" })
+                                "schedule" -> ScheduleScreen(schedules, nextDose, reminderStatus, permissionDenied, requestPermission,
+                                    onToggle = { vm.toggle(it) },
+                                    onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
+                                    onDelete = { vm.delete(it) },
+                                    onOpenLibrary = { tab = "library" },
+                                    syncSlot = {
+                                        SyncStatusCard(sync, onEnable = { vm.setCloudSync(true) }, onSyncNow = { vm.syncNow() },
+                                            onDisable = { erase -> vm.setCloudSync(false, erase) },
+                                            onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) },
+                                            onSignIn = { profileOpen = true })
+                                    })
+                                "history" -> HistoryScreen(history, week, weekOffset, onWeek = { vm.showWeek(it) },
+                                    onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) },
+                                    onOpenSchedule = { tab = "schedule" })
+                                else -> Unit
+                            }
+                        }
+                    }
                 }
-            } else if (screen.startsWith("medicine:")) {
-                val selected = allMedicines.find { it.id == screen.removePrefix("medicine:") }
-                    // Route is only "medicine:" while the label exists; this guards the exit animation frame.
-                    ?: return@SaveableStateProvider
-                key(selected.id) {
-                    MedicineDetailsScreen(selected, saved = selected.id in savedIds,
-                        scheduleCount = schedules.count { it.schedule.medicineId == selected.id }, signedIn = signedIn,
-                        onBack = { selectedId = null },
-                        onSave = { save -> if (!signedIn) requireSignIn(medicine = selected) else vm.saveMedicine(selected, save) },
-                        onAddSchedule = {
-                            if (!signedIn) requireSignIn(medicine = selected, openEditor = true)
-                            else { formMedicineId = selected.id; editingId = null; vm.resetEditor(); formOpen = true }
-                        },
-                        onOpenSchedules = { selectedId = null; tab = 3 })
-                }
-            } else when (screen.removePrefix("tab:").toIntOrNull()) {
-                0 -> JournalScreen(journal)
-                1 -> SearchScreen(search, { vm.search(it) }, { selectedId = it.id }, savedIds)
-                2 -> LibraryScreen(saved, schedules, onOpen = { selectedId = it.id }, onFind = { tab = 1 },
-                    onRemove = { vm.saveMedicine(it, false) })
-                3 -> ScheduleScreen(schedules, nextDose, reminderStatus, permissionDenied, requestPermission,
-                    onToggle = { vm.toggle(it) },
-                    onEdit = { s -> formMedicineId = s.medicineId; editingId = s.id; vm.resetEditor(); formOpen = true },
-                    onDelete = { vm.delete(it) },
-                    onOpenLibrary = { tab = 2 },
-                    syncSlot = {
-                        SyncStatusCard(sync, onEnable = { vm.setCloudSync(true) }, onSyncNow = { vm.syncNow() },
-                            onDisable = { erase -> vm.setCloudSync(false, erase) },
-                            onResolve = { id, keepLocal -> vm.resolveConflict(id, keepLocal) },
-                            onSignIn = { profileOpen = true })
-                    })
-                4 -> HistoryScreen(history, week, weekOffset, onWeek = { vm.showWeek(it) },
-                    onMark = { item, status -> vm.markDose(item.entry.scheduleId, item.entry.scheduledAt, status) },
-                    onOpenSchedule = { tab = 3 })
-                else -> Unit
-            }
-            }
             }
         }
     }
@@ -302,6 +354,3 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
         }
     }
 }
-
-/** Order of routes for the transition direction: tabs left to right, then nested screens. */
-internal fun routeDepth(route: String): Int = route.removePrefix("tab:").toIntOrNull() ?: 10

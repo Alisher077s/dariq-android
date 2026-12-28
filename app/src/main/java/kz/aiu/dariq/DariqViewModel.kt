@@ -151,6 +151,8 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
     private val mutableEditor = MutableStateFlow(EditorState())
     val editor = mutableEditor.asStateFlow()
     fun clearFeedback() { mutableFeedback.value = null }
+    /** A short confirmation for the snackbar; a key the UI turns into text. */
+    fun announce(key: String) { mutableFeedback.value = key }
     fun resetEditor() { mutableEditor.value = EditorState() }
 
     fun search(query: String) {
