@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="med_query_hint">Мысалы, ibuprofen немесе paracetamol</string>
     <string name="med_query_blank">Сауда немесе халықаралық атауын енгізіңіз.</string>
     <string name="med_clear_query">Сұрауды тазарту</string>
     <string name="med_idle_title">Дәріні табыңыз</string>
@@ -15,7 +14,6 @@
     <string name="med_cached_count">Құрылғыдағы кэштен: %1$d</string>
     <string name="med_no_cache">Бұл сұрау бойынша құрылғыда сақталған дерек жоқ.</string>
     <string name="med_results_count">Табылды: %1$d</string>
-    <string name="med_saved_badge">Кітапханада</string>
     <string name="med_schedules_count">Кестелер: %1$d</string>
     <string name="med_add_schedule">Кесте қосу</string>
     <string name="med_save_library">Кітапханаға сақтау</string>
@@ -36,9 +34,7 @@
     <string name="med_library_count">Сақталған: %1$d</string>
     <string name="med_details_title">Дәрі туралы мәлімет</string>
     <string name="med_field_missing">OpenFDA бұл нұсқаулық үшін осы өрісті қайтармады.</string>
-    <string name="med_brand">Сауда атауы</string>
     <string name="med_open_schedule_count">Осы дәріге арналған кестелер: %1$d</string>
-    <string name="med_sign_in_hint">Дәрілерді сақтау және кесте құру үшін кіріңіз.</string>
     <plurals name="med_query_too_long">
         <item quantity="one">Сұрау тым ұзын: %1$d таңбадан аспауы керек.</item>
         <item quantity="other">Сұрау тым ұзын: %1$d таңбадан аспауы керек.</item>
