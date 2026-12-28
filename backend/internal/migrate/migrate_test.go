@@ -113,6 +113,10 @@ func TestMigrationsUpgradeFromV1PreservesAccounts(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT email FROM users WHERE id='legacy-user-1'").Scan(&email); err != nil || email != "legacy@example.test" {
 		t.Fatalf("legacy account lost: email=%q err=%v", email, err)
 	}
+	var blocked bool
+	if err := db.QueryRow(ctx, "SELECT blocked FROM users WHERE id='legacy-user-1'").Scan(&blocked); err != nil || blocked {
+		t.Fatalf("existing account must stay unblocked: %v %v", blocked, err)
+	}
 }
 
 func TestMigrationsConcurrent(t *testing.T) {
