@@ -4,6 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kz.aiu.dariq.data.*
+import kz.aiu.dariq.data.catalog.CatalogResult
+import kz.aiu.dariq.data.catalog.NddaCatalog
+import kz.aiu.dariq.data.catalog.toMedicine
 import kz.aiu.dariq.domain.DoseEntry
 import kz.aiu.dariq.domain.DoseHistory
 import kz.aiu.dariq.domain.DoseStatus
@@ -35,6 +38,10 @@ import java.time.temporal.TemporalAdjusters
 
 data class SearchState(val query: String = "", val results: List<Medicine> = emptyList(),
     val loading: Boolean = false, val message: String? = null)
+
+enum class KazakhstanCatalogFailure { NOT_CONFIGURED, UNAVAILABLE }
+data class KazakhstanCatalogState(val query: String = "", val results: List<Medicine> = emptyList(),
+    val loading: Boolean = false, val searched: Boolean = false, val failure: KazakhstanCatalogFailure? = null)
 
 /** Schedule form state. Input stays in the dialog until the save is confirmed by Room. */
 data class EditorState(val saving: Boolean = false, val errors: List<ScheduleError> = emptyList(),
@@ -127,6 +134,7 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
         val previous = DariqDatabase.activeOwner(app)
         owner.value = id
         mutableSearch.value = SearchState()
+        mutableKazakhstanCatalog.value = KazakhstanCatalogState()
         mutableEditor.value = EditorState()
         weekShift.value = 0
         Reminders.clearVisible(app)
@@ -146,6 +154,9 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
 
     private val mutableSearch = MutableStateFlow(SearchState())
     val search = mutableSearch.asStateFlow()
+    private val mutableKazakhstanCatalog = MutableStateFlow(KazakhstanCatalogState())
+    val kazakhstanCatalog = mutableKazakhstanCatalog.asStateFlow()
+    private val kazakhstanCatalogClient by lazy(LazyThreadSafetyMode.NONE) { NddaCatalog.create() }
     private val mutableFeedback = MutableStateFlow<String?>(null)
     val feedback = mutableFeedback.asStateFlow()
     private val mutableEditor = MutableStateFlow(EditorState())
@@ -177,6 +188,36 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
             if (owner.value == account) mutableSearch.value = state
         }
     }
+
+    /** Queries the official Kazakhstan register proxy and stores only returned reference fields locally. */
+    fun searchKazakhstan(query: String) {
+        if (mutableKazakhstanCatalog.value.loading || query.isBlank()) return
+        val account = owner.value
+        val store = LocalStore(dbFor(account))
+        mutableKazakhstanCatalog.value = KazakhstanCatalogState(query = query, loading = true, searched = true)
+        viewModelScope.launch {
+            val state = try {
+                when (val result = kazakhstanCatalogClient.search(query.trim())) {
+                    is CatalogResult.Found -> {
+                        val medicines = result.entries.mapNotNull { it.toMedicine() }
+                        val cached = withContext(Dispatchers.IO) { store.cacheMedicines(medicines) }
+                        KazakhstanCatalogState(query, cached, searched = true)
+                    }
+                    CatalogResult.NotConfigured -> KazakhstanCatalogState(query, localCatalog(store, query), searched = true,
+                        failure = KazakhstanCatalogFailure.NOT_CONFIGURED)
+                    CatalogResult.Unavailable -> KazakhstanCatalogState(query, localCatalog(store, query), searched = true,
+                        failure = KazakhstanCatalogFailure.UNAVAILABLE)
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { KazakhstanCatalogState(query, localCatalog(store, query), searched = true,
+                failure = KazakhstanCatalogFailure.UNAVAILABLE) }
+            if (owner.value == account) mutableKazakhstanCatalog.value = state
+        }
+    }
+
+    private suspend fun localCatalog(store: LocalStore, query: String): List<Medicine> =
+        runCatching { withContext(Dispatchers.IO) { store.searchLocal(query) } }.getOrDefault(emptyList())
+            .filter { it.source == MedicineSource.KAZAKHSTAN_REGISTER }
 
     fun saveMedicine(medicine: Medicine, saved: Boolean) = change { store, account ->
         store.setSaved(medicine, saved)

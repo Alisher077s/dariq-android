@@ -44,10 +44,25 @@ data class Medicine(
     val route: String = "",
     /** When this phone last received the label from OpenFDA; 0 for rows that came from elsewhere. */
     val fetchedAt: Long = 0,
+    /** Original source for the medicine record; not inferred from its display name. */
+    @ColumnInfo(defaultValue = "'OPEN_FDA'") val source: String = MedicineSource.OPEN_FDA,
+    /** Dosage form from the source, kept separate from administration route. */
+    @ColumnInfo(defaultValue = "''") val form: String = "",
+    @ColumnInfo(defaultValue = "''") val registrationNumber: String = "",
+    @ColumnInfo(defaultValue = "''") val country: String = "",
+    @ColumnInfo(defaultValue = "''") val registrationExpiryDate: String = "",
+    @ColumnInfo(defaultValue = "''") val registrationStatus: String = "",
 ) {
     fun sameContent(other: Medicine) = name == other.name && generic == other.generic &&
         manufacturer == other.manufacturer && ingredients == other.ingredients &&
-        indications == other.indications && warnings == other.warnings && contraindications == other.contraindications
+        indications == other.indications && warnings == other.warnings && contraindications == other.contraindications &&
+        source == other.source && form == other.form && registrationNumber == other.registrationNumber &&
+        country == other.country && registrationExpiryDate == other.registrationExpiryDate && registrationStatus == other.registrationStatus
+}
+
+object MedicineSource {
+    const val OPEN_FDA = "OPEN_FDA"
+    const val KAZAKHSTAN_REGISTER = "KAZAKHSTAN_REGISTER"
 }
 
 /** The user's library. A removed favourite stays as a tombstone until the server confirms it. */
@@ -172,7 +187,7 @@ data class HistoryRow(
 @Database(
     entities = [Medicine::class, Favorite::class, Schedule::class, DoseLog::class,
         OutboxOperation::class, SyncConflict::class, SyncMeta::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class DariqDatabase : RoomDatabase() {
@@ -215,7 +230,7 @@ abstract class DariqDatabase : RoomDatabase() {
         fun build(context: Context, name: String?): DariqDatabase {
             val builder = if (name == null) Room.inMemoryDatabaseBuilder(context, DariqDatabase::class.java)
                 else Room.databaseBuilder(context, DariqDatabase::class.java, name)
-            return builder.addMigrations(Migrations.v1to2(ZoneId.systemDefault().id), Migrations.v2to3).build()
+            return builder.addMigrations(Migrations.v1to2(ZoneId.systemDefault().id), Migrations.v2to3, Migrations.v3to4).build()
         }
     }
 }

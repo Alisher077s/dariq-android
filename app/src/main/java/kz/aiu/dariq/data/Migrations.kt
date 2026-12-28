@@ -14,6 +14,18 @@ object Migrations {
         }
     }
 
+    /** Version 3 -> 4 records the source and dosage form without reclassifying existing labels. */
+    val v3to4 = object : Migration(3, 4) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN source TEXT NOT NULL DEFAULT 'OPEN_FDA'")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN form TEXT NOT NULL DEFAULT ''")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN registrationNumber TEXT NOT NULL DEFAULT ''")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN country TEXT NOT NULL DEFAULT ''")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN registrationExpiryDate TEXT NOT NULL DEFAULT ''")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN registrationStatus TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
     /** Random version-4 UUID in SQLite, evaluated once per row. */
     internal const val UUID_SQL = "lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || " +
         "substr(lower(hex(randomblob(2))), 2) || '-' || substr('89ab', 1 + (abs(random()) % 4), 1) || " +

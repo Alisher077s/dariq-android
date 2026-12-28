@@ -1072,8 +1072,10 @@ func (p *Postgres) ListMedicines(ctx context.Context, userID string, limit, offs
 			return nil, false, err
 		}
 		out = append(out, medicine.Medicine{
-			ID: id, SourceMedicineID: src, Name: pl.Name, Generic: pl.Generic,
-			Manufacturer: pl.Manufacturer, Ingredients: pl.Ingredients,
+			ID: id, SourceMedicineID: src, Source: pl.Source, Name: pl.Name, Generic: pl.Generic,
+			Manufacturer: pl.Manufacturer, Form: pl.Form, Ingredients: pl.Ingredients,
+			RegistrationNumber: pl.RegistrationNumber, Country: pl.Country,
+			RegistrationExpiryDate: pl.RegistrationExpiryDate, RegistrationStatus: pl.RegistrationStatus,
 			Indications: pl.Indications, Warnings: pl.Warnings,
 			Contraindications: pl.Contraindications, Version: ver, UpdatedAt: upd,
 		})
@@ -1113,8 +1115,10 @@ func (p *Postgres) GetMedicine(ctx context.Context, userID, id string) (medicine
 		return medicine.Medicine{}, err
 	}
 	return medicine.Medicine{
-		ID: id, SourceMedicineID: src, Name: pl.Name, Generic: pl.Generic,
-		Manufacturer: pl.Manufacturer, Ingredients: pl.Ingredients,
+		ID: id, SourceMedicineID: src, Source: pl.Source, Name: pl.Name, Generic: pl.Generic,
+		Manufacturer: pl.Manufacturer, Form: pl.Form, Ingredients: pl.Ingredients,
+		RegistrationNumber: pl.RegistrationNumber, Country: pl.Country,
+		RegistrationExpiryDate: pl.RegistrationExpiryDate, RegistrationStatus: pl.RegistrationStatus,
 		Indications: pl.Indications, Warnings: pl.Warnings,
 		Contraindications: pl.Contraindications, Version: ver, UpdatedAt: upd,
 	}, nil

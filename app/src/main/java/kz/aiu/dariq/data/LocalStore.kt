@@ -46,7 +46,7 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
     private val sync get() = db.sync()
 
     /**
-     * Stores fresh OpenFDA results. New labels are inserted, changed labels get new text while
+     * Stores fresh catalog records. New records are inserted, changed records get new text while
      * keeping their key, sync id, version, favourite, schedules and history.
      */
     suspend fun cacheMedicines(fresh: List<Medicine>): List<Medicine> = db.withTransaction {
@@ -56,13 +56,18 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
                 existing == null -> fresh(incoming).copy(fetchedAt = now()).also { medicines.insert(it) }
                 // Source dates are local only, so refreshing them sends nothing to the server.
                 existing.sameContent(incoming) -> existing.copy(labelDate = incoming.labelDate, route = incoming.route,
+                    form = incoming.form, registrationNumber = incoming.registrationNumber, country = incoming.country,
+                    registrationExpiryDate = incoming.registrationExpiryDate, registrationStatus = incoming.registrationStatus,
                     fetchedAt = now()).also { medicines.update(it) }
                 else -> {
                     val updated = existing.copy(name = incoming.name, generic = incoming.generic,
                         manufacturer = incoming.manufacturer, ingredients = incoming.ingredients,
                         indications = incoming.indications, warnings = incoming.warnings,
                         contraindications = incoming.contraindications, updatedAt = now(),
-                        labelDate = incoming.labelDate, route = incoming.route, fetchedAt = now())
+                        labelDate = incoming.labelDate, route = incoming.route, source = incoming.source,
+                        form = incoming.form, registrationNumber = incoming.registrationNumber, country = incoming.country,
+                        registrationExpiryDate = incoming.registrationExpiryDate, registrationStatus = incoming.registrationStatus,
+                        fetchedAt = now())
                     medicines.update(updated)
                     if (updated.serverVersion > 0 && medicines.isPersonal(updated.id)) enqueue(SyncEntity.MEDICINE, updated.syncId)
                     updated

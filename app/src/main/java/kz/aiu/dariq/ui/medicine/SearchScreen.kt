@@ -2,6 +2,8 @@ package kz.aiu.dariq.ui.medicine
 
 import kz.aiu.dariq.ui.theme.DariqTheme
 import kz.aiu.dariq.data.catalog.NddaCatalog
+import kz.aiu.dariq.KazakhstanCatalogFailure
+import kz.aiu.dariq.KazakhstanCatalogState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.LocalUriHandler
@@ -43,7 +45,8 @@ import kz.aiu.dariq.tr
  */
 @Composable
 fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medicine) -> Unit,
-    savedIds: Set<String>, modifier: Modifier = Modifier, onToggleSaved: ((Medicine, Boolean) -> Unit)? = null) {
+    savedIds: Set<String>, modifier: Modifier = Modifier, onToggleSaved: ((Medicine, Boolean) -> Unit)? = null,
+    kazakhstanCatalog: KazakhstanCatalogState = KazakhstanCatalogState(), onSearchKazakhstan: (String) -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf(state.query) }
     var touched by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -55,14 +58,20 @@ fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medici
     var route by rememberSaveable(state.query) { mutableStateOf<String?>(null) }
     fun submit() {
         touched = true
-        if (problem == null && !state.loading) { focus.clearFocus(); onSearch(query.trim()) }
+        if (problem == null && !state.loading && !kazakhstanCatalog.loading) {
+            focus.clearFocus()
+            if (kazakhstan) onSearchKazakhstan(query.trim()) else onSearch(query.trim())
+        }
     }
-    val list = when (ui) {
+    val openFdaList = when (ui) {
         is SearchUi.Results -> ui.medicines
         is SearchUi.Failed -> ui.cached
         else -> emptyList()
     }
-    val shown = MedicineUi.refine(list, maker, substance, route)
+    val activeCatalog = if (kazakhstanCatalog.query.equals(query.trim(), ignoreCase = true)) kazakhstanCatalog
+        else KazakhstanCatalogState()
+    val list = if (kazakhstan) activeCatalog.results else openFdaList
+    val shown = if (kazakhstan) list else MedicineUi.refine(list, maker, substance, route)
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             val errorText = when {
@@ -104,7 +113,22 @@ fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medici
                 }
             }
         }
-        if (kazakhstan) item { KazakhstanNotice(Modifier.contentWidth()) }
+        if (kazakhstan) {
+            item { KazakhstanNotice(activeCatalog, Modifier.contentWidth()) }
+            item {
+                DariqActionButton(stringResource(R.string.kz_search), ::submit,
+                    Modifier.contentWidth(), enabled = problem == null && !activeCatalog.loading,
+                    loading = activeCatalog.loading, glyph = Glyph.Search)
+            }
+            if (activeCatalog.searched && activeCatalog.failure == null && list.isEmpty() && !activeCatalog.loading) {
+                item { EmptyState(stringResource(R.string.kz_empty_title), stringResource(R.string.kz_empty_text),
+                    Modifier.contentWidth(), Glyph.Search) }
+            }
+            items(shown, key = { it.id }) { medicine ->
+                MedicineCard(medicine, onOpen, Modifier.contentWidth().animateItem(), saved = medicine.id in savedIds,
+                    onToggleSaved = onToggleSaved?.let { toggle -> { value -> toggle(medicine, value) } })
+            }
+        }
         else {
             item {
                 DariqActionButton(tr("Найти в OpenFDA"), ::submit, Modifier.contentWidth(),
@@ -164,11 +188,22 @@ private fun FilterMenu(title: String, options: List<String>, selected: String?, 
 }
 
 @Composable
-private fun KazakhstanNotice(modifier: Modifier) {
+private fun KazakhstanNotice(state: KazakhstanCatalogState, modifier: Modifier) {
     val links = LocalUriHandler.current
     Surface(modifier.testTag("kz-notice"), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-        StateBlock(Glyph.Lock, stringResource(R.string.kz_title), stringResource(R.string.kz_text), Modifier.padding(8.dp),
-            StateTone.Info, stringResource(R.string.kz_open), { runCatching { links.openUri(NddaCatalog.officialUrl) } })
+        val title = when (state.failure) {
+            KazakhstanCatalogFailure.NOT_CONFIGURED -> R.string.kz_not_configured_title
+            KazakhstanCatalogFailure.UNAVAILABLE -> R.string.kz_unavailable_title
+            null -> if (state.searched && state.results.isNotEmpty()) R.string.kz_results_source else R.string.kz_title
+        }
+        val message = when (state.failure) {
+            KazakhstanCatalogFailure.NOT_CONFIGURED -> R.string.kz_not_configured_text
+            KazakhstanCatalogFailure.UNAVAILABLE -> R.string.kz_unavailable_text
+            null -> if (state.searched && state.results.isNotEmpty()) R.string.kz_results_text else R.string.kz_text
+        }
+        val body = stringResource(message) + if (state.results.isNotEmpty()) " " + stringResource(R.string.kz_cached_hint) else ""
+        StateBlock(Glyph.Info, stringResource(title), body, Modifier.padding(8.dp), StateTone.Info,
+            stringResource(R.string.kz_open), { runCatching { links.openUri(NddaCatalog.officialUrl) } })
     }
 }
 

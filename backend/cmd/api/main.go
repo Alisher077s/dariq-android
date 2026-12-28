@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Alisher077s/dariq-android/backend/internal/catalog"
 	"github.com/Alisher077s/dariq-android/backend/internal/config"
 	"github.com/Alisher077s/dariq-android/backend/internal/httputil"
 	"github.com/Alisher077s/dariq-android/backend/internal/metrics"
@@ -77,14 +78,16 @@ func main() {
 		log.Fatal("non-loopback HTTP requires a TLS reverse proxy")
 	}
 
+	limiter := httputil.NewLimiter(time.Minute, 4096)
 	handler := server.NewRouter(server.Dependencies{
 		Profile: api,
 		Sync:    syncStore,
+		Catalog: &catalog.Handler{Searcher: catalog.NewEgovClient(os.Getenv("DARIQ_EGOV_API_KEY")), Limiter: limiter},
 		ReadyPing: func(ctx context.Context) error {
 			return migrate.Ready(ctx, db)
 		},
 		Metrics: counters,
-		Limiter: httputil.NewLimiter(time.Minute, 4096),
+		Limiter: limiter,
 	})
 
 	srv := &http.Server{

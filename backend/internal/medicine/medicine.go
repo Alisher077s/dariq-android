@@ -22,37 +22,61 @@ var (
 // Payload holds personal medicine snapshot fields.
 // Sensitive text fields are encrypted at rest in PostgreSQL.
 type Payload struct {
-	SourceMedicineID  string `json:"sourceMedicineId,omitempty"`
-	Name              string `json:"name"`
-	Generic           string `json:"generic,omitempty"`
-	Manufacturer      string `json:"manufacturer,omitempty"`
-	Ingredients       string `json:"ingredients,omitempty"`
-	Indications       string `json:"indications,omitempty"`
-	Warnings          string `json:"warnings,omitempty"`
-	Contraindications string `json:"contraindications,omitempty"`
+	SourceMedicineID       string `json:"sourceMedicineId,omitempty"`
+	Source                 string `json:"source,omitempty"`
+	Name                   string `json:"name"`
+	Generic                string `json:"generic,omitempty"`
+	Manufacturer           string `json:"manufacturer,omitempty"`
+	Form                   string `json:"form,omitempty"`
+	RegistrationNumber     string `json:"registrationNumber,omitempty"`
+	Country                string `json:"country,omitempty"`
+	RegistrationExpiryDate string `json:"registrationExpiryDate,omitempty"`
+	RegistrationStatus     string `json:"registrationStatus,omitempty"`
+	Ingredients            string `json:"ingredients,omitempty"`
+	Indications            string `json:"indications,omitempty"`
+	Warnings               string `json:"warnings,omitempty"`
+	Contraindications      string `json:"contraindications,omitempty"`
 }
 
 // Medicine is the public API representation of a user-owned medicine snapshot.
 type Medicine struct {
-	ID                string    `json:"id"`
-	SourceMedicineID  string    `json:"sourceMedicineId,omitempty"`
-	Name              string    `json:"name"`
-	Generic           string    `json:"generic,omitempty"`
-	Manufacturer      string    `json:"manufacturer,omitempty"`
-	Ingredients       string    `json:"ingredients,omitempty"`
-	Indications       string    `json:"indications,omitempty"`
-	Warnings          string    `json:"warnings,omitempty"`
-	Contraindications string    `json:"contraindications,omitempty"`
-	Version           int64     `json:"version"`
-	UpdatedAt         time.Time `json:"updatedAt"`
+	ID                     string    `json:"id"`
+	SourceMedicineID       string    `json:"sourceMedicineId,omitempty"`
+	Source                 string    `json:"source,omitempty"`
+	Name                   string    `json:"name"`
+	Generic                string    `json:"generic,omitempty"`
+	Manufacturer           string    `json:"manufacturer,omitempty"`
+	Form                   string    `json:"form,omitempty"`
+	RegistrationNumber     string    `json:"registrationNumber,omitempty"`
+	Country                string    `json:"country,omitempty"`
+	RegistrationExpiryDate string    `json:"registrationExpiryDate,omitempty"`
+	RegistrationStatus     string    `json:"registrationStatus,omitempty"`
+	Ingredients            string    `json:"ingredients,omitempty"`
+	Indications            string    `json:"indications,omitempty"`
+	Warnings               string    `json:"warnings,omitempty"`
+	Contraindications      string    `json:"contraindications,omitempty"`
+	Version                int64     `json:"version"`
+	UpdatedAt              time.Time `json:"updatedAt"`
 }
 
 // Validate normalizes and validates a personal medicine payload without inventing medical text.
 func Validate(p Payload) (Payload, error) {
 	p.SourceMedicineID = strings.TrimSpace(p.SourceMedicineID)
+	p.Source = strings.TrimSpace(p.Source)
+	if p.Source == "" {
+		p.Source = "OPEN_FDA"
+	}
+	if p.Source != "OPEN_FDA" && p.Source != "KAZAKHSTAN_REGISTER" {
+		return p, ErrInvalid
+	}
 	p.Name = strings.TrimSpace(p.Name)
 	p.Generic = strings.TrimSpace(p.Generic)
 	p.Manufacturer = strings.TrimSpace(p.Manufacturer)
+	p.Form = strings.TrimSpace(p.Form)
+	p.RegistrationNumber = strings.TrimSpace(p.RegistrationNumber)
+	p.Country = strings.TrimSpace(p.Country)
+	p.RegistrationExpiryDate = strings.TrimSpace(p.RegistrationExpiryDate)
+	p.RegistrationStatus = strings.TrimSpace(p.RegistrationStatus)
 	p.Ingredients = strings.TrimSpace(p.Ingredients)
 	p.Indications = strings.TrimSpace(p.Indications)
 	p.Warnings = strings.TrimSpace(p.Warnings)
@@ -70,6 +94,11 @@ func Validate(p Payload) (Payload, error) {
 	}{
 		{p.Generic, 300},
 		{p.Manufacturer, 300},
+		{p.Form, 300},
+		{p.RegistrationNumber, 200},
+		{p.Country, 120},
+		{p.RegistrationExpiryDate, 40},
+		{p.RegistrationStatus, 200},
 		{p.Ingredients, 4000},
 		{p.Indications, 8000},
 		{p.Warnings, 8000},
@@ -92,15 +121,21 @@ type Service interface {
 }
 
 type createRequest struct {
-	ID                string `json:"id,omitempty"`
-	SourceMedicineID  string `json:"sourceMedicineId,omitempty"`
-	Name              string `json:"name"`
-	Generic           string `json:"generic,omitempty"`
-	Manufacturer      string `json:"manufacturer,omitempty"`
-	Ingredients       string `json:"ingredients,omitempty"`
-	Indications       string `json:"indications,omitempty"`
-	Warnings          string `json:"warnings,omitempty"`
-	Contraindications string `json:"contraindications,omitempty"`
+	ID                     string `json:"id,omitempty"`
+	SourceMedicineID       string `json:"sourceMedicineId,omitempty"`
+	Source                 string `json:"source,omitempty"`
+	Name                   string `json:"name"`
+	Generic                string `json:"generic,omitempty"`
+	Manufacturer           string `json:"manufacturer,omitempty"`
+	Form                   string `json:"form,omitempty"`
+	RegistrationNumber     string `json:"registrationNumber,omitempty"`
+	Country                string `json:"country,omitempty"`
+	RegistrationExpiryDate string `json:"registrationExpiryDate,omitempty"`
+	RegistrationStatus     string `json:"registrationStatus,omitempty"`
+	Ingredients            string `json:"ingredients,omitempty"`
+	Indications            string `json:"indications,omitempty"`
+	Warnings               string `json:"warnings,omitempty"`
+	Contraindications      string `json:"contraindications,omitempty"`
 }
 
 // Handler serves REST routes for personal medicine records.
@@ -187,14 +222,20 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request, userID string) 
 		return
 	}
 	p, err := Validate(Payload{
-		SourceMedicineID:  in.SourceMedicineID,
-		Name:              in.Name,
-		Generic:           in.Generic,
-		Manufacturer:      in.Manufacturer,
-		Ingredients:       in.Ingredients,
-		Indications:       in.Indications,
-		Warnings:          in.Warnings,
-		Contraindications: in.Contraindications,
+		SourceMedicineID:       in.SourceMedicineID,
+		Source:                 in.Source,
+		Name:                   in.Name,
+		Generic:                in.Generic,
+		Manufacturer:           in.Manufacturer,
+		Form:                   in.Form,
+		RegistrationNumber:     in.RegistrationNumber,
+		Country:                in.Country,
+		RegistrationExpiryDate: in.RegistrationExpiryDate,
+		RegistrationStatus:     in.RegistrationStatus,
+		Ingredients:            in.Ingredients,
+		Indications:            in.Indications,
+		Warnings:               in.Warnings,
+		Contraindications:      in.Contraindications,
 	})
 	if err != nil {
 		writeErr(w, err)

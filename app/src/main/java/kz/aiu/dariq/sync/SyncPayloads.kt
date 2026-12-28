@@ -20,6 +20,9 @@ object SyncPayloads {
     // Server limits from backend/internal/medicine/medicine.go, counted in code points.
     private const val NAME = 200
     private const val SHORT = 300
+    private const val FORM = 300
+    private const val REGISTRATION = 200
+    private const val COUNTRY = 120
     private const val INGREDIENTS = 4000
     private const val LONG = 8000
 
@@ -29,9 +32,15 @@ object SyncPayloads {
      */
     fun medicine(m: Medicine) = JsonObject().apply {
         addProperty("sourceMedicineId", m.id.take(128))
+        addProperty("source", m.source)
         addProperty("name", m.name.trim().limit(NAME))
         addProperty("generic", m.generic.trim().limit(SHORT))
         addProperty("manufacturer", m.manufacturer.trim().limit(SHORT))
+        addProperty("form", m.form.trim().limit(FORM))
+        addProperty("registrationNumber", m.registrationNumber.trim().limit(REGISTRATION))
+        addProperty("country", m.country.trim().limit(COUNTRY))
+        addProperty("registrationExpiryDate", m.registrationExpiryDate.trim().limit(40))
+        addProperty("registrationStatus", m.registrationStatus.trim().limit(200))
         addProperty("ingredients", m.ingredients.trim().limit(INGREDIENTS))
         addProperty("indications", m.indications.trim().limit(LONG))
         addProperty("warnings", m.warnings.trim().limit(LONG))
@@ -60,7 +69,9 @@ object SyncPayloads {
     }
 
     data class RemoteMedicine(val sourceId: String, val name: String, val generic: String, val manufacturer: String,
-        val ingredients: String, val indications: String, val warnings: String, val contraindications: String)
+        val ingredients: String, val indications: String, val warnings: String, val contraindications: String,
+        val source: String, val form: String, val registrationNumber: String, val country: String,
+        val registrationExpiryDate: String, val registrationStatus: String)
 
     data class RemoteSchedule(val medicineSyncId: String, val dosage: String, val hour: Int, val minute: Int,
         val weekdayMask: Int, val startDate: String, val endDate: String?, val enabled: Boolean, val zoneId: String)
@@ -71,7 +82,9 @@ object SyncPayloads {
         val name = o.str("name") ?: return null
         RemoteMedicine(o.str("sourceMedicineId").orEmpty(), name, o.str("generic").orEmpty(), o.str("manufacturer").orEmpty(),
             o.str("ingredients").orEmpty(), o.str("indications").orEmpty(), o.str("warnings").orEmpty(),
-            o.str("contraindications").orEmpty())
+            o.str("contraindications").orEmpty(), o.str("source") ?: "OPEN_FDA", o.str("form").orEmpty(),
+            o.str("registrationNumber").orEmpty(), o.str("country").orEmpty(),
+            o.str("registrationExpiryDate").orEmpty(), o.str("registrationStatus").orEmpty())
     }
 
     fun readFavoriteMedicine(json: JsonElement?): String? = json.obj()?.str("medicineId")

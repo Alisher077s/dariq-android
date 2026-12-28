@@ -58,8 +58,23 @@ class SyncPayloadsTest {
         assertEquals("fda-synth-001", json["sourceMedicineId"].asString)
         assertEquals(8000, json["indications"].asString.length)
         assertEquals("", json["warnings"].asString)
-        assertEquals(setOf("sourceMedicineId", "name", "generic", "manufacturer", "ingredients", "indications",
-            "warnings", "contraindications"), json.keySet())
+        assertEquals("OPEN_FDA", json["source"].asString)
+        assertEquals(setOf("sourceMedicineId", "source", "name", "generic", "manufacturer", "form", "registrationNumber",
+            "country", "registrationExpiryDate", "registrationStatus", "ingredients", "indications", "warnings", "contraindications"), json.keySet())
+    }
+
+    @Test fun kazakhstanRegisterSourceSurvivesSyncRoundTrip() {
+        val original = Medicine("kz:ЛП-123-KZ", "Example KZ", "Example INN", "Maker", "", "", "", "",
+            source = kz.aiu.dariq.data.MedicineSource.KAZAKHSTAN_REGISTER, form = "tablets",
+            registrationNumber = "ЛП-123-KZ", country = "KAZAKHSTAN", registrationExpiryDate = "20300101",
+            registrationStatus = "active")
+        val restored = SyncPayloads.readMedicine(SyncPayloads.medicine(original))!!
+        assertEquals(original.source, restored.source)
+        assertEquals(original.form, restored.form)
+        assertEquals(original.registrationNumber, restored.registrationNumber)
+        assertEquals(original.country, restored.country)
+        assertEquals(original.registrationExpiryDate, restored.registrationExpiryDate)
+        assertEquals(original.registrationStatus, restored.registrationStatus)
     }
 
     @Test fun requestOmitsNullFieldsForStrictDecoder() {

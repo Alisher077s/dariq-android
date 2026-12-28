@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
 fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileViewModel, allowed: Boolean, onSettingsChange: (String, String) -> Unit,
     permissionDenied: Boolean = false, reminderOpens: Int = 0, requestPermission: () -> Unit) {
     val search by vm.search.collectAsState()
+    val kzCatalog by vm.kazakhstanCatalog.collectAsState()
     val stored by vm.medicines.collectAsState(initial = emptyList())
     val saved by vm.saved.collectAsState(initial = emptyList())
     val schedules by vm.schedules.collectAsState(initial = emptyList())
@@ -161,8 +162,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
     var heldMedicine by remember { mutableStateOf<Medicine?>(null) }
     // The account whose sign-in was already handled, so rotation does not navigate again.
     var handledUser by rememberSaveable { mutableStateOf<String?>(null) }
-    val allMedicines = remember(stored, search.results, heldMedicine) {
-        (stored + search.results + listOfNotNull(heldMedicine)).distinctBy { it.id }
+    val allMedicines = remember(stored, search.results, kzCatalog.results, heldMedicine) {
+        (stored + search.results + kzCatalog.results + listOfNotNull(heldMedicine)).distinctBy { it.id }
     }
     val savedIds = remember(saved) { saved.mapTo(HashSet()) { it.id } }
     val selected = allMedicines.find { it.id == selectedId }
@@ -316,7 +317,8 @@ fun DariqApp(vm: DariqViewModel, journal: JournalViewModel, profile: ProfileView
                             } else when (screen.removePrefix("tab:")) {
                                 "journal" -> JournalScreen(journal)
                                 "search" -> SearchScreen(search, { vm.search(it) }, { heldMedicine = it; selectedId = it.id }, savedIds,
-                                    onToggleSaved = ::toggleSaved)
+                                    onToggleSaved = ::toggleSaved, kazakhstanCatalog = kzCatalog,
+                                    onSearchKazakhstan = vm::searchKazakhstan)
                                 "library" -> LibraryScreen(saved, schedules, onOpen = { heldMedicine = it; selectedId = it.id },
                                     onFind = { tab = "search" }, onRemove = { toggleSaved(it, false) })
                                 "today" -> TodayScreen(history, nextDose,

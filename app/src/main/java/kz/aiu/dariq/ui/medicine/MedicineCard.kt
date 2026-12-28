@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.R
 import kz.aiu.dariq.data.Medicine
+import kz.aiu.dariq.data.MedicineSource
 import kz.aiu.dariq.design.DariqGlyph
 import kz.aiu.dariq.design.Glyph
 import kz.aiu.dariq.design.HeartButton
@@ -32,6 +33,10 @@ import java.time.format.DateTimeFormatter
 fun sourceLine(medicine: Medicine): String {
     val formats = rememberUiFormats()
     val label = labelDate(medicine)
+    if (medicine.source == MedicineSource.KAZAKHSTAN_REGISTER) {
+        return if (label != null) stringResource(R.string.kz_source_dated, formats.date(label))
+        else stringResource(R.string.kz_source_plain)
+    }
     return when {
         label != null -> stringResource(R.string.med_source_dated, formats.date(label))
         medicine.fetchedAt > 0 -> stringResource(R.string.med_source_fetched,
@@ -44,7 +49,7 @@ fun labelDate(medicine: Medicine): LocalDate? =
     runCatching { LocalDate.parse(medicine.labelDate, DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull()
 
 /**
- * A medicine label in lists. Shows only what OpenFDA returned. The card opens the details; the
+ * A source record in lists. Shows only what the source returned. The card opens the details; the
  * heart or the remove button next to it are separate targets, so long names never cover them.
  */
 @Composable
@@ -67,6 +72,8 @@ fun MedicineCard(medicine: Medicine, onOpen: (Medicine) -> Unit, modifier: Modif
                         color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (medicine.route.isNotBlank()) Text(medicine.route.lowercase().replaceFirstChar(Char::uppercase),
                     style = MaterialTheme.typography.bodySmall)
+                if (medicine.form.isNotBlank()) Text(stringResource(R.string.med_fact_form) + ": " + medicine.form,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (medicine.manufacturer.isNotBlank()) Text(medicine.manufacturer, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(sourceLine(medicine), style = MaterialTheme.typography.labelSmall, color = hero.info)

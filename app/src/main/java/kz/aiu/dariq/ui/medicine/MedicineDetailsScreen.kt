@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -33,11 +34,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.R
 import kz.aiu.dariq.data.Medicine
+import kz.aiu.dariq.data.MedicineSource
+import kz.aiu.dariq.data.catalog.NddaCatalog
 import kz.aiu.dariq.design.*
 import kz.aiu.dariq.tr
 
 /**
- * Everything OpenFDA returned for one label. Missing fields are named and explained, never
+ * Everything the selected source returned for one record. Missing fields are named and explained, never
  * filled in. Saving and scheduling require an account; [signedIn] only changes the hint.
  */
 @Composable
@@ -47,7 +50,9 @@ fun MedicineDetailsScreen(
     modifier: Modifier = Modifier,
 ) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
-    val sourceNotice = tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста.")
+    val isKazakhstan = medicine.source == MedicineSource.KAZAKHSTAN_REGISTER
+    val links = LocalUriHandler.current
+    val sourceNotice = stringResource(if (isKazakhstan) R.string.kz_details_notice else R.string.med_source_notice)
     val sections = listOf(
         tr("Действующие вещества") to medicine.ingredients,
         tr("Показания") to medicine.indications,
@@ -83,6 +88,11 @@ fun MedicineDetailsScreen(
                 }
             }
             item { FactsCard(medicine, Modifier.contentWidth()) }
+            if (isKazakhstan) item {
+                TextButton(onClick = { runCatching { links.openUri(NddaCatalog.officialUrl) } }, modifier = Modifier.contentWidth()) {
+                    Text(stringResource(R.string.kz_open))
+                }
+            }
             item {
                 Column(Modifier.contentWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PrimaryActionButton(stringResource(R.string.med_add_schedule), onAddSchedule,
@@ -102,12 +112,12 @@ fun MedicineDetailsScreen(
                     }
                 }
             }
-            item {
-                NoticeBanner(sourceNotice, Modifier.contentWidth(), Glyph.Alert, StateTone.Warning)
-            }
-            item { SectionHeader(stringResource(R.string.med_label_section), Modifier.contentWidth()) }
-            sections.forEachIndexed { index, (title, value) ->
-                item(key = "section-$index") { LabelSection(title, value, Modifier.contentWidth()) }
+            item { NoticeBanner(sourceNotice, Modifier.contentWidth(), Glyph.Alert, StateTone.Warning) }
+            if (!isKazakhstan) {
+                item { SectionHeader(stringResource(R.string.med_label_section), Modifier.contentWidth()) }
+                sections.forEachIndexed { index, (title, value) ->
+                    item(key = "section-$index") { LabelSection(title, value, Modifier.contentWidth()) }
+                }
             }
         }
     }
@@ -126,15 +136,24 @@ fun MedicineDetailsScreen(
 @Composable
 private fun FactsCard(medicine: Medicine, modifier: Modifier) {
     val formats = rememberUiFormats()
-    val facts = listOf(
-        stringResource(R.string.filter_substance) to medicine.generic,
-        stringResource(R.string.filter_route) to medicine.route.lowercase().replaceFirstChar(Char::uppercase),
-        stringResource(R.string.filter_maker) to medicine.manufacturer,
-        stringResource(R.string.med_fact_source) to stringResource(R.string.source_openfda),
-        stringResource(R.string.med_fact_label_date) to labelDate(medicine)?.let(formats::date).orEmpty(),
-        stringResource(R.string.med_fact_fetched) to if (medicine.fetchedAt > 0)
-            formats.date(Instant.ofEpochMilli(medicine.fetchedAt).atZone(formats.zone).toLocalDate()) else "",
-    )
+    val facts = buildList {
+        add(stringResource(R.string.filter_substance) to medicine.generic)
+        add(stringResource(if (medicine.source == MedicineSource.KAZAKHSTAN_REGISTER) R.string.med_fact_form else R.string.filter_route) to
+            if (medicine.source == MedicineSource.KAZAKHSTAN_REGISTER) medicine.form else medicine.route.lowercase().replaceFirstChar(Char::uppercase))
+        add(stringResource(R.string.filter_maker) to medicine.manufacturer)
+        if (medicine.source == MedicineSource.KAZAKHSTAN_REGISTER) {
+            add(stringResource(R.string.med_fact_registration_number) to medicine.registrationNumber)
+            add(stringResource(R.string.med_fact_country) to medicine.country)
+            add(stringResource(R.string.med_fact_registration_status) to medicine.registrationStatus)
+            add(stringResource(R.string.med_fact_registration_expiry) to registerDate(medicine.registrationExpiryDate)?.let(formats::date).orEmpty())
+        }
+        add(stringResource(R.string.med_fact_source) to stringResource(if (medicine.source == MedicineSource.KAZAKHSTAN_REGISTER)
+            R.string.source_kz else R.string.source_openfda))
+        add(stringResource(if (medicine.source == MedicineSource.KAZAKHSTAN_REGISTER) R.string.med_fact_registration_date else R.string.med_fact_label_date) to
+            labelDate(medicine)?.let(formats::date).orEmpty())
+        add(stringResource(R.string.med_fact_fetched) to if (medicine.fetchedAt > 0)
+            formats.date(Instant.ofEpochMilli(medicine.fetchedAt).atZone(formats.zone).toLocalDate()) else "")
+    }
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             facts.forEachIndexed { index, (label, value) ->
@@ -148,6 +167,9 @@ private fun FactsCard(medicine: Medicine, modifier: Modifier) {
         }
     }
 }
+
+private fun registerDate(value: String) =
+    runCatching { java.time.LocalDate.parse(value, java.time.format.DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull()
 
 /** One label field; long text starts collapsed and can be expanded. Text is selectable for copying. */
 @Composable

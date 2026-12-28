@@ -229,7 +229,10 @@ class SyncEngine(private val db: DariqDatabase, private val api: SyncApi, privat
             dao.update(sameLabel.copy(syncId = change.entityId, serverVersion = change.version))
         } else {
             dao.insert(Medicine(localId, remote.name, remote.generic, remote.manufacturer, remote.ingredients,
-                remote.indications, remote.warnings, remote.contraindications, clock.millis(), change.entityId, change.version))
+                remote.indications, remote.warnings, remote.contraindications, clock.millis(), change.entityId, change.version,
+                source = remote.source, form = remote.form, registrationNumber = remote.registrationNumber,
+                country = remote.country, registrationExpiryDate = remote.registrationExpiryDate,
+                registrationStatus = remote.registrationStatus))
         }
         return true
     }

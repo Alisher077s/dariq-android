@@ -62,6 +62,25 @@ components:
         indications: { type: string, maxLength: 8000 }
         warnings: { type: string, maxLength: 8000 }
         contraindications: { type: string, maxLength: 8000 }
+        source: { type: string, enum: [OPEN_FDA, KAZAKHSTAN_REGISTER] }
+        form: { type: string, maxLength: 300 }
+        registrationNumber: { type: string, maxLength: 200 }
+        country: { type: string, maxLength: 120 }
+        registrationExpiryDate: { type: string, maxLength: 40 }
+        registrationStatus: { type: string, maxLength: 200 }
+    KazakhstanCatalogEntry:
+      type: object
+      required: [registrationNumber, tradeName]
+      properties:
+        registrationNumber: { type: string }
+        tradeName: { type: string }
+        inn: { type: string }
+        form: { type: string }
+        manufacturer: { type: string }
+        country: { type: string }
+        registrationDate: { type: string }
+        expiryDate: { type: string }
+        status: { type: string }
     Medicine:
       allOf:
         - $ref: "#/components/schemas/MedicinePayload"
@@ -410,6 +429,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CursorExpiredResponse" }
+  /api/v1/catalog/kz:
+    get:
+      summary: Search the Kazakhstan state medicine register
+      description: Public, rate limited proxy to data.egov.kz. The developer API key stays on the Go server. Results contain register data only; pharmacy prices are not provided.
+      security: []
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }
+      responses:
+        "200":
+          description: Up to 20 register records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, source, officialRegister]
+                properties:
+                  entries:
+                    type: array
+                    maxItems: 20
+                    items: { $ref: "#/components/schemas/KazakhstanCatalogEntry" }
+                  source: { type: string, format: uri }
+                  officialRegister: { type: string, format: uri }
+        "400": { description: Invalid query }
+        "429": { description: Search rate limit reached }
+        "502": { description: Official data source unavailable }
+        "503": { description: API key not configured }
   /api/v1/medicines:
     get:
       summary: List user's personal medicine snapshots

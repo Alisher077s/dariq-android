@@ -33,16 +33,20 @@ See [backend/README.md](../backend/README.md) and `backend/openapi.yaml`.
 | Data | Source | Shown with |
 | --- | --- | --- |
 | Medicine labels | OpenFDA drug label API (USA) | "OpenFDA, USA", label `effective_time` or the date received |
-| Kazakhstan register | Not connected | `data/catalog/MedicineCatalog` is the adapter interface; see below |
+| Kazakhstan register | data.egov.kz API v4 through Go proxy, requires `DARIQ_EGOV_API_KEY` | Source is stored on the Room record; official register link remains available |
 | Journal | Ministry of Health of Kazakhstan and FDA feeds, cached; bundled seed | Source and publication date |
 | Safety tips | Four quotes from one FDA page (`assets/safety_tips.json`) | Original, DariQ translation, link, page date, check date |
 | Medicine pictures | DariQ's own capsule drawing | "Not a photo of the package" |
 
-### Kazakhstan register (checked 2026-12-28)
+### Kazakhstan register
 
-No documented public NDDA API was found. data.egov.kz lists a quarterly register dataset that needs
-a personal API key and acceptance of its terms; its columns could not be confirmed without one. The
-app therefore fetches nothing, scrapes nothing and shows no prices. To connect it: register on
-data.egov.kz, read the terms, keep the key on the Go backend, cache there, and implement
-`MedicineCatalog`. Regulated maximum prices are published as annexes to Ministry of Health orders;
-they are ceilings, not pharmacy prices.
+The official NDDA site provides the current registration check. The data.egov.kz dataset is the
+searchable integration source and documents API v4, mapping/version discovery, paging and fuzzy
+search. The Go service discovers the latest dataset version, returns at most 20 matching records,
+and keeps its developer key in `DARIQ_EGOV_API_KEY`. The Android APK never contains this key. If
+the variable is absent, the app explains that the source is not configured. Search data is not
+cached by the server; matching reference records are cached in the owner's Room database.
+
+The integration displays registration fields only. It does not claim a record is currently active
+when the source does not provide a status, and it does not show pharmacy prices. A registered
+maximum price is not the same as a live pharmacy offer.

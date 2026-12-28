@@ -38,6 +38,7 @@
 ### Негізгі мүмкіндіктер
 
 - OpenFDA арқылы дәріні іздеу, өндіруші, әсер етуші зат және енгізу жолы бойынша сүзу; дереккөз бен күні көрсетіледі.
+- Қазақстанның мемлекеттік дәрілер тізілімін Go API арқылы іздеу; data.egov.kz кілті тек серверде сақталады, дәріхана бағасы көрсетілмейді.
 - Қонақ таңдаулыларды телефонда сақтайды; кіргеннен кейін олар аккаунтқа өтеді.
 - «Бүгін» экраны: келесі қабылдау, күндік кесте және нақты белгілер.
 - Әкімші аккаунтты бұғаттай алады және әрекеттер журналын көреді.
@@ -49,7 +50,7 @@
 
 ### Құрылымы мен шектеулері
 
-Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және WorkManager қолданылады. Go API мен PostgreSQL аккаунттар мен профильдерге қызмет көрсетеді. Дәрілер кестесі мен қабылдау тарихы әзірге құрылғыда сақталады және сервермен автоматты түрде синхрондалмайды. Android фондық тапсырмаларды кешіктіруі мүмкін. OpenFDA — АҚШ дереккөзі, Қазақстанның ресми дәрілер тізілімі емес.
+Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және WorkManager қолданылады. Go API мен PostgreSQL аккаунттар мен профильдерге қызмет көрсетеді. Қазақстан тізіліміне іздеу үшін Go серверінде `DARIQ_EGOV_API_KEY` қажет; оны APK-ға немесе репозиторийге қоспаңыз. Кестелер мен қабылдау тарихы әдепкіде құрылғыда сақталады; аккаунт иесі бөлек келісім беріп синхрондауды қосса, Go серверімен синхрондалады. Android фондық тапсырмаларды кешіктіруі мүмкін. OpenFDA — АҚШ дереккөзі, Қазақстанның ресми дәрілер тізілімі емес.
 
 [Іске қосу](#setup) · [Android Studio нұсқаулығы](docs/android-studio.md) · [Backend](backend/README.md) · [Команда жоспары](docs/team-plan/README.md)
 
@@ -61,6 +62,7 @@ Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және
 ### Возможности
 
 - Поиск через OpenFDA с фильтрами по производителю, веществу и пути введения; у данных указаны источник и дата.
+- Поиск в государственном реестре лекарств Казахстана через Go API; ключ data.egov.kz хранится только на сервере, аптечные цены не показываются.
 - Гость сохраняет избранное на телефоне; после входа оно переходит в аккаунт.
 - Экран «Сегодня»: следующий приём, расписание дня и фактические отметки.
 - Администратор может блокировать аккаунты и смотреть журнал действий.
@@ -72,7 +74,7 @@ Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және
 
 ### Архитектура и ограничения
 
-Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и WorkManager. Go API и PostgreSQL обслуживают аккаунты и профили. Расписания и история пока остаются на устройстве, автоматической синхронизации с сервером нет. Android может задерживать фоновые задачи. OpenFDA содержит американские данные и не заменяет официальный каталог Казахстана.
+Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и WorkManager. Go API и PostgreSQL обслуживают аккаунты и профили. Для поиска в государственном реестре Казахстана Go-серверу нужен `DARIQ_EGOV_API_KEY`; его нельзя добавлять в APK или репозиторий. Расписания и история по умолчанию остаются на устройстве; владелец аккаунта может отдельно дать согласие и включить синхронизацию с Go API. Android может задерживать фоновые задачи. OpenFDA содержит американские данные и не заменяет официальный каталог Казахстана.
 
 [Запуск](#setup) · [Android Studio](docs/android-studio.md) · [Backend](backend/README.md) · [План команды](docs/team-plan/README.md)
 
@@ -84,6 +86,7 @@ Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и
 ### Features
 
 - Search OpenFDA, filter by manufacturer, substance and route; every result shows its source and date.
+- Search Kazakhstan's state medicine register through the Go API; the data.egov.kz key stays on the server and pharmacy prices are not shown.
 - Guests keep favorites on the phone; signing in moves them to the account.
 - "Today" home: next intake, the day plan and what was actually marked.
 - Administrators can block accounts and read the activity log.
@@ -95,7 +98,7 @@ Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и
 
 ### Architecture and limitations
 
-The Android app uses Kotlin, Compose, Room, Retrofit, Coroutines/Flow and WorkManager. The Go API and PostgreSQL serve accounts and profiles. Schedules and intake history currently stay on the device without automatic server synchronization. Android may delay background work. OpenFDA is a US data source and does not replace Kazakhstan’s official medicine catalog.
+The Android app uses Kotlin, Compose, Room, Retrofit, Coroutines/Flow and WorkManager. The Go API and PostgreSQL serve accounts and profiles. Kazakhstan register search requires `DARIQ_EGOV_API_KEY` on the Go server; never put this key in the APK or repository. Schedules and intake history stay on device by default; the account owner can give separate consent to enable Go API synchronization. Android may delay background work. OpenFDA is a US data source and does not replace Kazakhstan’s official medicine catalog.
 
 [Setup](#setup) · [Android Studio](docs/android-studio.md) · [Backend](backend/README.md) · [Team plan](docs/team-plan/README.md)
 
@@ -150,7 +153,7 @@ go run ./cmd/migrate
 go run ./cmd/api
 ```
 
-Профиль кілтін қауіпсіз сақтаңыз. Сохраняйте ключ профилей в безопасном месте. Keep the profile key secure and stable when reusing the database. Эмулятордың debug нұсқасы `http://10.0.2.2:8080` мекенжайына қосылады. Нақты құрылғы мен release нұсқасын баптау — [нұсқаулықта](docs/android-studio.md).
+Профиль кілтін қауіпсіз сақтаңыз. Қазақстан тізілімін қосу үшін Go серверін іске қосатын ортада `DARIQ_EGOV_API_KEY` орнатыңыз; кілтті APK-ға немесе Git-ке салмаңыз. Сохраняйте ключ профилей в безопасном месте. Для казахстанского каталога задайте `DARIQ_EGOV_API_KEY` в окружении Go API; не добавляйте ключ в APK или Git. Keep the profile key secure and stable. Set `DARIQ_EGOV_API_KEY` in the Go server environment to enable the Kazakhstan register; never add the key to the APK or Git. Эмулятордың debug нұсқасы `http://10.0.2.2:8080` мекенжайына қосылады. Нақты құрылғы мен release нұсқасын баптау — [нұсқаулықта](docs/android-studio.md).
 
 Debug-эмулятор подключается к `http://10.0.2.2:8080`. Настройка устройства и release-сборки описана в [инструкции](docs/android-studio.md).
 
@@ -196,6 +199,7 @@ English: PostgreSQL integration tests need `DARIQ_TEST_DATABASE_URL` pointing to
 
 - [OpenFDA Drug Label API](https://open.fda.gov/apis/drug/label/) · [NDC documentation](https://open.fda.gov/apis/drug/ndc/)
 - [Қазақстан Республикасы Денсаулық сақтау министрлігі / Минздрав РК / Kazakhstan Ministry of Health](https://www.gov.kz/memleket/entities/dsm?lang=ru)
+- [Қазақстан дәрілерінің мемлекеттік тізілімі / Государственный реестр лекарств РК / State medicine register](https://data.egov.kz/datasets/view?index=gosudarstvenniy_reestr_lekarst) · [data.egov.kz API v4](https://data.egov.kz/pages/samples) · [NDDA](https://register.ndda.kz/register.php/)
 - [FDA news feeds and MedWatch](https://www.fda.gov/about-fda/contact-fda/subscribe-podcasts-and-news-feeds)
 - [Journal details and caching / Журнал туралы / О журнале](docs/JOURNAL.md)
 - [Design system / Дизайн жүйесі / Дизайн-система](docs/design-system.md)

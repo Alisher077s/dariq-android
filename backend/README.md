@@ -12,7 +12,7 @@ backend/
   cmd/api/              HTTP server entrypoint, TLS checks, graceful shutdown, session cleanup
   cmd/migrate/          Transactional schema migration CLI
   cmd/create-admin/     One-shot admin account creation CLI (never promotes existing users)
-  migrations/           Embedded SQL migrations 001..006 (never edit already-applied migrations)
+  migrations/           Embedded SQL migrations 001..007 (never edit already-applied migrations)
   internal/config/      PostgreSQL connection pool settings and HKDF-derived encryption keys
   internal/crypto/      Versioned AES-256-GCM envelope cipher bound to (userID, entityType, entityID)
   internal/httputil/    Strict JSON decoding, UUID validation, bounded rate limiter, error helpers
@@ -48,6 +48,7 @@ Optional dedicated encryption keys (otherwise distinct domain-separated subkeys 
 
 - `DARIQ_SYNC_KEY`: 32-byte base64 key for encrypting personal medicine and schedule payloads.
 - `DARIQ_CURSOR_KEY`: 32-byte base64 key for HMAC-binding sync cursors to their owner.
+- `DARIQ_EGOV_API_KEY`: optional developer key for the public Kazakhstan medicine register proxy. Keep it in the Go server environment; never add it to Android or Git. Without it, Kazakhstan register search returns `CATALOG_NOT_CONFIGURED`.
 
 The default listener is `127.0.0.1:8080`. The Android debug build reaches it from the standard emulator at `10.0.2.2:8080`.
 
@@ -69,6 +70,7 @@ All routes under `/api/v1` (except `register` and `login`) require `Authorizatio
 | --- | --- | --- | --- |
 | GET | `/healthz` | Public | Process liveness |
 | GET | `/readyz` | Public | Database ping + latest migration version (`7`) check |
+| GET | `/api/v1/catalog/kz?q=` | Public, rate limited | Search the Kazakhstan state medicine register through data.egov.kz; returns at most 20 records and never pharmacy prices |
 | POST | `/api/v1/auth/register` | Public | Create user account and session |
 | POST | `/api/v1/auth/login` | Public | Authenticate user and issue session |
 | POST | `/api/v1/auth/logout` | Session | Revoke current session |
@@ -100,6 +102,7 @@ All routes under `/api/v1` (except `register` and `login`) require `Authorizatio
 | 4 | `004_schedules_and_dose_logs.sql` | `schedules` (soft delete), `dose_logs` (no cascade delete, unique event index) |
 | 5 | `005_sync_operations_and_changes.sql` | `sync_operations` (idempotency), `sync_changes` (ordered snapshots/tombstones) |
 | 6 | `006_sync_recovery.sql` | Stream generations and encrypted conflict replay snapshots |
+| 7 | `007_account_block.sql` | Account block state and append-only administrator audit actions |
 
 Run migrations safely on clean or existing databases (protected by `pg_advisory_xact_lock`):
 

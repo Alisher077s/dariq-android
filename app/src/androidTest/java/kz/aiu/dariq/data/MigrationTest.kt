@@ -55,7 +55,7 @@ class MigrationTest {
         helper.runMigrationsAndValidate(name, 2, true, Migrations.v1to2("Asia/Almaty")).close()
 
         val db = Room.databaseBuilder(context, DariqDatabase::class.java, name)
-            .addMigrations(Migrations.v1to2("Asia/Almaty"), Migrations.v2to3).build()
+            .addMigrations(Migrations.v1to2("Asia/Almaty"), Migrations.v2to3, Migrations.v3to4).build()
         try {
             runBlocking {
                 assertEquals(listOf("fda-1"), db.medicines().saved().first().map { it.id })
@@ -100,7 +100,7 @@ class MigrationTest {
             close()
         }
         helper.runMigrationsAndValidate(name, 3, true, Migrations.v2to3).close()
-        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v2to3).build()
+        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v2to3, Migrations.v3to4).build()
         try {
             runBlocking {
                 val kept = db.medicines().saved().first().single()
@@ -110,6 +110,38 @@ class MigrationTest {
                 assertEquals("", kept.labelDate)
                 assertEquals("", kept.route)
                 assertEquals(0L, kept.fetchedAt)
+                assertEquals(MedicineSource.OPEN_FDA, kept.source)
+                assertEquals("", kept.form)
+                assertEquals("", kept.registrationNumber)
+                assertEquals("", kept.country)
+                assertEquals("", kept.registrationExpiryDate)
+                assertEquals("", kept.registrationStatus)
+            }
+        } finally { db.close() }
+    }
+
+    @Test fun upgradeFromVersion3KeepsRecordsAndAddsSourceAndForm() {
+        helper.createDatabase(name, 3).apply {
+            insert("medicines", SQLiteDatabase.CONFLICT_FAIL, ContentValues().apply {
+                put("id", "fda-3"); put("name", "Existing label"); put("generic", "generic"); put("manufacturer", "maker")
+                put("ingredients", "ingredient"); put("indications", "i"); put("warnings", "w"); put("contraindications", "c")
+                put("updatedAt", 1_700_000_000_000); put("syncId", "sync-3"); put("serverVersion", 1)
+                put("labelDate", "20260101"); put("route", "oral"); put("fetchedAt", 1_700_000_000_000)
+            })
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 4, true, Migrations.v3to4).close()
+        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v3to4).build()
+        try {
+            runBlocking {
+                val kept = db.medicines().medicine("fda-3")!!
+                assertEquals(MedicineSource.OPEN_FDA, kept.source)
+                assertEquals("", kept.form)
+                assertEquals("", kept.registrationNumber)
+                assertEquals("", kept.country)
+                assertEquals("", kept.registrationExpiryDate)
+                assertEquals("", kept.registrationStatus)
+                assertEquals("20260101", kept.labelDate)
             }
         } finally { db.close() }
     }
@@ -128,7 +160,7 @@ class MigrationTest {
                 put("scheduleId", 1); put("scheduledAt", 1_766_000_000_000); put("status", "Принято"); put("recordedAt", 1_766_000_000_000) })
             close()
         }
-        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v1to2("UTC"), Migrations.v2to3).build()
+        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v1to2("UTC"), Migrations.v2to3, Migrations.v3to4).build()
         try {
             runBlocking {
                 val schedule = db.schedules().rows().first().single().schedule

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/Alisher077s/dariq-android/backend/internal/catalog"
 	"github.com/Alisher077s/dariq-android/backend/internal/doselog"
 	"github.com/Alisher077s/dariq-android/backend/internal/favorite"
 	"github.com/Alisher077s/dariq-android/backend/internal/health"
@@ -22,11 +23,15 @@ type Dependencies struct {
 	ReadyPing func(context.Context) error
 	Metrics   *metrics.Counters
 	Limiter   *httputil.Limiter
+	Catalog   *catalog.Handler
 }
 
 // NewRouter builds the complete DariQ HTTP handler with all /api/v1 routes and probes.
 func NewRouter(d Dependencies) http.Handler {
 	mux := http.NewServeMux()
+	if d.Catalog != nil {
+		mux.HandleFunc("GET /api/v1/catalog/kz", d.Catalog.Search)
+	}
 	if d.ReadyPing != nil {
 		mux.HandleFunc("GET /readyz", health.Ready(d.ReadyPing))
 	}

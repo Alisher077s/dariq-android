@@ -18,6 +18,16 @@ func TestValidate(t *testing.T) {
 	if valid.Name != "Example Relief" || valid.SourceMedicineID != "fda-example-1" {
 		t.Fatalf("expected trimmed fields, got %+v", valid)
 	}
+	if valid.Source != "OPEN_FDA" {
+		t.Fatalf("missing source must default to OpenFDA, got %q", valid.Source)
+	}
+	kz, err := Validate(Payload{Name: "Example KZ", Source: "KAZAKHSTAN_REGISTER", Form: " tablets ", RegistrationNumber: " KZ-123 "})
+	if err != nil || kz.Form != "tablets" || kz.RegistrationNumber != "KZ-123" {
+		t.Fatalf("Kazakhstan registry fields were not normalized: %+v, %v", kz, err)
+	}
+	if _, err := Validate(Payload{Name: "bad source", Source: "OTHER"}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("unknown source must fail: %v", err)
+	}
 	if _, err := Validate(Payload{Name: "   "}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("empty name must fail: %v", err)
 	}
