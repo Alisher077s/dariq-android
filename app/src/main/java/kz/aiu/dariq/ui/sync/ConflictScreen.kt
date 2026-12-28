@@ -3,7 +3,6 @@ package kz.aiu.dariq.ui.sync
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -82,7 +81,7 @@ private fun ConflictCard(conflict: SyncConflict, formats: UiFormats, busy: Boole
         SyncEntity.FAVORITE -> R.string.sync_entity_favorite
         else -> R.string.sync_entity_other
     })
-    Card(modifier.fillMaxWidth().testTag("conflict-card"), shape = RoundedCornerShape(20.dp),
+    Card(modifier.fillMaxWidth().testTag("conflict-card"), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

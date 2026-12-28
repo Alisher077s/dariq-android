@@ -3,7 +3,6 @@ package kz.aiu.dariq.ui.sync
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -71,7 +70,7 @@ fun SyncStatusCard(sync: SyncUiState, onEnable: () -> Unit, onSyncNow: () -> Uni
         SyncPhase.ERROR -> if (sync.rejected > 0) pluralStringResource(R.plurals.sync_rejected, sync.rejected, sync.rejected) else stringResource(R.string.sync_error)
     }
 
-    Card(modifier.fillMaxWidth().testTag("sync-card"), shape = RoundedCornerShape(22.dp),
+    Card(modifier.fillMaxWidth().testTag("sync-card"), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
