@@ -55,7 +55,7 @@ class MigrationTest {
         helper.runMigrationsAndValidate(name, 2, true, Migrations.v1to2("Asia/Almaty")).close()
 
         val db = Room.databaseBuilder(context, DariqDatabase::class.java, name)
-            .addMigrations(Migrations.v1to2("Asia/Almaty")).build()
+            .addMigrations(Migrations.v1to2("Asia/Almaty"), Migrations.v2to3).build()
         try {
             runBlocking {
                 assertEquals(listOf("fda-1"), db.medicines().saved().first().map { it.id })
@@ -87,6 +87,33 @@ class MigrationTest {
         } finally { db.close() }
     }
 
+    @Test fun upgradeFromVersion2KeepsMedicinesAndAddsEmptySourceDates() {
+        helper.createDatabase(name, 2).apply {
+            insert("medicines", SQLiteDatabase.CONFLICT_FAIL, ContentValues().apply {
+                put("id", "fda-1"); put("name", "Example Relief"); put("generic", "generic"); put("manufacturer", "maker")
+                put("ingredients", "ingredient"); put("indications", "i"); put("warnings", "w"); put("contraindications", "c")
+                put("updatedAt", 1_700_000_000_000); put("syncId", "sync-1"); put("serverVersion", 4)
+            })
+            insert("favorites", SQLiteDatabase.CONFLICT_FAIL, ContentValues().apply {
+                put("syncId", "fav-1"); put("medicineId", "fda-1"); put("deleted", 0); put("serverVersion", 2); put("updatedAt", 1)
+            })
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 3, true, Migrations.v2to3).close()
+        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v2to3).build()
+        try {
+            runBlocking {
+                val kept = db.medicines().saved().first().single()
+                assertEquals("Example Relief", kept.name)
+                assertEquals("sync-1", kept.syncId)
+                assertEquals(4L, kept.serverVersion)
+                assertEquals("", kept.labelDate)
+                assertEquals("", kept.route)
+                assertEquals(0L, kept.fetchedAt)
+            }
+        } finally { db.close() }
+    }
+
     @Test fun emptyVersion1DatabaseMigrates() {
         helper.createDatabase(name, 1).close()
         helper.runMigrationsAndValidate(name, 2, true, Migrations.v1to2("UTC")).close()
@@ -101,7 +128,7 @@ class MigrationTest {
                 put("scheduleId", 1); put("scheduledAt", 1_766_000_000_000); put("status", "Принято"); put("recordedAt", 1_766_000_000_000) })
             close()
         }
-        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v1to2("UTC")).build()
+        val db = Room.databaseBuilder(context, DariqDatabase::class.java, name).addMigrations(Migrations.v1to2("UTC"), Migrations.v2to3).build()
         try {
             runBlocking {
                 val schedule = db.schedules().rows().first().single().schedule

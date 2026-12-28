@@ -16,12 +16,14 @@ data class Label(
     val active_ingredient: List<String>?,
     val indications_and_usage: List<String>?,
     val warnings: List<String>?,
-    val contraindications: List<String>?
+    val contraindications: List<String>?,
+    val effective_time: String? = null,
 )
 data class OpenFdaFields(
     val brand_name: List<String>?,
     val generic_name: List<String>?,
-    val manufacturer_name: List<String>?
+    val manufacturer_name: List<String>?,
+    val route: List<String>? = null,
 )
 interface LabelApi {
     @GET("drug/label.json")
@@ -42,7 +44,9 @@ fun Label.toMedicine(): Medicine? {
         ?: generic.takeIf { it.isNotBlank() } ?: return null
     return Medicine(key, name, generic, openfda?.manufacturer_name.orEmpty().joinToString(", "),
         active_ingredient.orEmpty().joinToString("\n"), indications_and_usage.orEmpty().joinToString("\n"),
-        warnings.orEmpty().joinToString("\n"), contraindications.orEmpty().joinToString("\n"))
+        warnings.orEmpty().joinToString("\n"), contraindications.orEmpty().joinToString("\n"),
+        labelDate = effective_time?.takeIf { it.length == 8 && it.all(Char::isDigit) }.orEmpty(),
+        route = openfda?.route.orEmpty().joinToString(", "))
 }
 
 /** Why OpenFDA could not answer; the screen then shows cached labels with a matching notice. */

@@ -38,6 +38,12 @@ data class Medicine(
     val syncId: String = newId(),
     /** 0 while the server has never confirmed this record. */
     val serverVersion: Long = 0,
+    /** `effective_time` of the OpenFDA label as `yyyyMMdd`; empty when the source did not give it. */
+    val labelDate: String = "",
+    /** Route of administration from the label; empty when unknown. */
+    val route: String = "",
+    /** When this phone last received the label from OpenFDA; 0 for rows that came from elsewhere. */
+    val fetchedAt: Long = 0,
 ) {
     fun sameContent(other: Medicine) = name == other.name && generic == other.generic &&
         manufacturer == other.manufacturer && ingredients == other.ingredients &&
@@ -166,7 +172,7 @@ data class HistoryRow(
 @Database(
     entities = [Medicine::class, Favorite::class, Schedule::class, DoseLog::class,
         OutboxOperation::class, SyncConflict::class, SyncMeta::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class DariqDatabase : RoomDatabase() {
@@ -209,7 +215,7 @@ abstract class DariqDatabase : RoomDatabase() {
         fun build(context: Context, name: String?): DariqDatabase {
             val builder = if (name == null) Room.inMemoryDatabaseBuilder(context, DariqDatabase::class.java)
                 else Room.databaseBuilder(context, DariqDatabase::class.java, name)
-            return builder.addMigrations(Migrations.v1to2(ZoneId.systemDefault().id)).build()
+            return builder.addMigrations(Migrations.v1to2(ZoneId.systemDefault().id), Migrations.v2to3).build()
         }
     }
 }

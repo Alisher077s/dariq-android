@@ -52,13 +52,16 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
         fresh.distinctBy { it.id }.map { incoming ->
             val existing = medicines.medicine(incoming.id)
             when {
-                existing == null -> fresh(incoming).also { medicines.insert(it) }
-                existing.sameContent(incoming) -> existing
+                existing == null -> fresh(incoming).copy(fetchedAt = now()).also { medicines.insert(it) }
+                // Source dates are local only, so refreshing them sends nothing to the server.
+                existing.sameContent(incoming) -> existing.copy(labelDate = incoming.labelDate, route = incoming.route,
+                    fetchedAt = now()).also { medicines.update(it) }
                 else -> {
                     val updated = existing.copy(name = incoming.name, generic = incoming.generic,
                         manufacturer = incoming.manufacturer, ingredients = incoming.ingredients,
                         indications = incoming.indications, warnings = incoming.warnings,
-                        contraindications = incoming.contraindications, updatedAt = now())
+                        contraindications = incoming.contraindications, updatedAt = now(),
+                        labelDate = incoming.labelDate, route = incoming.route, fetchedAt = now())
                     medicines.update(updated)
                     if (updated.serverVersion > 0 && medicines.isPersonal(updated.id)) enqueue(SyncEntity.MEDICINE, updated.syncId)
                     updated

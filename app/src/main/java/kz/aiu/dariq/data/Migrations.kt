@@ -5,6 +5,15 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
 object Migrations {
+    /** Version 2 -> 3 only adds where and when a label came from; every existing row is kept. */
+    val v2to3 = object : Migration(2, 3) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN labelDate TEXT NOT NULL DEFAULT ''")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN route TEXT NOT NULL DEFAULT ''")
+            connection.execSQL("ALTER TABLE medicines ADD COLUMN fetchedAt INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     /** Random version-4 UUID in SQLite, evaluated once per row. */
     internal const val UUID_SQL = "lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || " +
         "substr(lower(hex(randomblob(2))), 2) || '-' || substr('89ab', 1 + (abs(random()) % 4), 1) || " +
