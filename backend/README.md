@@ -68,13 +68,15 @@ All routes under `/api/v1` (except `register` and `login`) require `Authorizatio
 | Method | Route | Access | Purpose |
 | --- | --- | --- | --- |
 | GET | `/healthz` | Public | Process liveness |
-| GET | `/readyz` | Public | Database ping + latest migration version (`6`) check |
+| GET | `/readyz` | Public | Database ping + latest migration version (`7`) check |
 | POST | `/api/v1/auth/register` | Public | Create user account and session |
 | POST | `/api/v1/auth/login` | Public | Authenticate user and issue session |
 | POST | `/api/v1/auth/logout` | Session | Revoke current session |
 | GET, PUT | `/api/v1/users/me` | Owner | Read/update profile (optimistic `version`) |
 | GET | `/api/v1/admin/users?offset=0` | Admin | List users (audited) |
 | GET, PUT | `/api/v1/admin/users/{id}` | Admin | Read/update user without changing consent (audited) |
+| POST | `/api/v1/admin/users/{id}/block`, `/unblock` | Admin | Block or unblock a non-admin account; blocking ends its sessions (audited) |
+| GET | `/api/v1/admin/audit?offset=0` | Admin | Who did what to which account and when; never profile values |
 | GET | `/api/v1/admin/metrics` | Admin | Non-PII operational counters snapshot |
 | GET, PUT | `/api/v1/sync/consent` | Owner | Read/update explicit cloud sync consent (`deleteCloudData`) |
 | DELETE | `/api/v1/sync/data` | Owner | Permanently delete synced cloud records |

@@ -257,6 +257,41 @@ paths:
         "200": { description: Updated user }
         "403": { description: Forbidden }
         "409": { description: Version conflict }
+  /api/v1/admin/users/{id}/block:
+    post:
+      summary: Block an account and end its sessions (admin only, audited; administrators cannot be blocked)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: "{ id, blocked }" }
+        "403": { description: Caller is not an admin, or the target is an administrator }
+        "404": { description: Not found }
+  /api/v1/admin/users/{id}/unblock:
+    post:
+      summary: Unblock an account (admin only, audited)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: "{ id, blocked }" }
+        "403": { description: Forbidden }
+        "404": { description: Not found }
+  /api/v1/admin/audit:
+    get:
+      summary: Administrative and account actions, newest first, 50 per page. No profile values.
+      parameters:
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200": { description: "{ entries: [{ id, action, actorId, actorEmail, subjectId, subjectEmail, createdAt }], nextOffset, hasMore }" }
+        "403": { description: Forbidden }
   /api/v1/admin/metrics:
     get:
       summary: Aggregate non-PII operational counters (admin only)
