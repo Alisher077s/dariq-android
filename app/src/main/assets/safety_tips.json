@@ -1,0 +1,21 @@
+{
+  "source": "U.S. Food and Drug Administration",
+  "title": "Disposal of Unused Medicines: What You Should Know",
+  "url": "https://www.fda.gov/drugs/safe-disposal-medicines/disposal-unused-medicines-what-you-should-know",
+  "currentAsOf": "2024-10-31",
+  "checkedOn": "2026-12-28",
+  "tips": [
+    {"en": "Safely dispose of unused or expired medicines before they can do harm.",
+     "ru": "Безопасно утилизируйте неиспользованные и просроченные лекарства, пока они не причинили вреда.",
+     "kk": "Пайдаланылмаған не мерзімі өткен дәрілерді зиян келтірмей тұрып қауіпсіз жойыңыз."},
+    {"en": "The best way to dispose of most types of unused or expired medicines (both prescription and over-the-counter) is to immediately use a take-back option.",
+     "ru": "Большинство неиспользованных и просроченных лекарств лучше всего сразу сдать в пункт приёма (так называемый take-back).",
+     "kk": "Пайдаланылмаған не мерзімі өткен дәрілердің көбін бірден қабылдау пунктіне (take-back) өткізген дұрыс."},
+    {"en": "Remember, don’t flush any medicine unless it is on the Flush List.",
+     "ru": "Не смывайте лекарство в канализацию, если его нет в специальном списке FDA (Flush List).",
+     "kk": "FDA тізімінде (Flush List) болмаса, дәріні кәрізге ағызбаңыз."},
+    {"en": "Scratch out personal information from the prescription label on the empty packaging.",
+     "ru": "Перед тем как выбросить пустую упаковку, зачеркните личные данные на рецептурной этикетке.",
+     "kk": "Бос қаптаманы тастамас бұрын рецепт жапсырмасындағы жеке деректерді өшіріп тастаңыз."}
+  ]
+}
