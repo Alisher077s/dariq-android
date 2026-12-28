@@ -1,5 +1,6 @@
 package kz.aiu.dariq.data
 
+import kotlinx.coroutines.flow.first
 import androidx.room.withTransaction
 import kz.aiu.dariq.domain.DoseStatus
 import kz.aiu.dariq.domain.OccurrenceCalculator
@@ -98,6 +99,27 @@ class LocalStore(val db: DariqDatabase, private val clock: Clock = Clock.systemU
                 enqueue(SyncEntity.FAVORITE, favorite.syncId, deleted = true)
             }
         }
+    }
+
+    /**
+     * Moves favourites saved as a guest into this account, so signing in does not lose them. They
+     * leave the guest database, so a second account on the same phone does not receive them.
+     * Safe to repeat: each favourite is written here before it is removed there.
+     */
+    suspend fun adoptFavorites(guest: DariqDatabase): Int {
+        if (guest === db) return 0
+        val saved = guest.medicines().saved().first()
+        saved.forEach { medicine ->
+            setSaved(medicine, true)
+            guest.withTransaction {
+                guest.favorites().byMedicine(medicine.id)?.let {
+                    guest.sync().removeFor(it.syncId)
+                    guest.favorites().remove(it.syncId)
+                }
+                guest.sync().removeFor(medicine.syncId)
+            }
+        }
+        return saved.size
     }
 
     /** Creates or edits a schedule. Returns the stored row; throws [ScheduleValidationException]. */

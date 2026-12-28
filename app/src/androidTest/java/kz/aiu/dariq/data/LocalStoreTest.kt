@@ -43,6 +43,23 @@ class LocalStoreTest {
 
     private fun at(text: String) = LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()
 
+    @Test fun guestFavoritesMoveToTheAccountOnce() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val guest = DariqDatabase.build(context, null)
+        val other = DariqDatabase.build(context, null)
+        try {
+            LocalStore(guest, Clock.fixed(now, ZoneOffset.UTC)).setSaved(medicine, true)
+            assertEquals(1, store.adoptFavorites(guest))
+            assertEquals(listOf("fda-1"), db.medicines().saved().first().map { it.id })
+            assertTrue(guest.medicines().saved().first().isEmpty())
+            assertTrue(guest.sync().operations().isEmpty())
+            // Repeating it changes nothing, and a second account gets nothing.
+            assertEquals(0, store.adoptFavorites(guest))
+            assertEquals(0, LocalStore(other).adoptFavorites(guest))
+            assertEquals(1, db.medicines().saved().first().size)
+        } finally { guest.close(); other.close() }
+    }
+
     @Test fun scheduleAndOutboxAreWrittenTogetherInDependencyOrder() = runBlocking {
         val schedule = store.saveSchedule(medicine, daily)
         val queue = db.sync().operations()

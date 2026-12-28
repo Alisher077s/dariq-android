@@ -137,6 +137,7 @@ class DariqViewModel(app: Application) : AndroidViewModel(app) {
                 SyncScheduler.stop(app, previous)
             }
             if (id != null && DariqDatabase.activeOwner(app) == id) {
+                runCatching { LocalStore(dbFor(id)).adoptFavorites(dbFor(null)) }
                 Reminders.restoreAll(app, id)
                 SyncScheduler.requestSync(app, id)
             }
