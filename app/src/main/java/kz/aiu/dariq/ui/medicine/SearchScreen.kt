@@ -1,5 +1,11 @@
 package kz.aiu.dariq.ui.medicine
 
+import kz.aiu.dariq.ui.theme.DariqTheme
+import kz.aiu.dariq.data.catalog.NddaCatalog
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material3.*
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,18 +43,27 @@ import kz.aiu.dariq.tr
  */
 @Composable
 fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medicine) -> Unit,
-    savedIds: Set<String>, modifier: Modifier = Modifier) {
+    savedIds: Set<String>, modifier: Modifier = Modifier, onToggleSaved: ((Medicine, Boolean) -> Unit)? = null) {
     var query by rememberSaveable { mutableStateOf(state.query) }
     var touched by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val problem = MedicineUi.queryProblem(query)
     val ui = MedicineUi.searchUi(state)
+    var kazakhstan by rememberSaveable { mutableStateOf(false) }
+    var maker by rememberSaveable(state.query) { mutableStateOf<String?>(null) }
+    var substance by rememberSaveable(state.query) { mutableStateOf<String?>(null) }
+    var route by rememberSaveable(state.query) { mutableStateOf<String?>(null) }
     fun submit() {
         touched = true
         if (problem == null && !state.loading) { focus.clearFocus(); onSearch(query.trim()) }
     }
+    val list = when (ui) {
+        is SearchUi.Results -> ui.medicines
+        is SearchUi.Failed -> ui.cached
+        else -> emptyList()
+    }
+    val shown = MedicineUi.refine(list, maker, substance, route)
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { ScreenTitle(tr("Поиск препарата"), Modifier.contentWidth()) }
         item {
             val errorText = when {
                 problem == QueryProblem.TOO_LONG -> pluralStringResource(R.plurals.med_query_too_long, MedicineUi.MAX_QUERY, MedicineUi.MAX_QUERY)
@@ -56,46 +71,104 @@ fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medici
                 else -> null
             }
             val clear = stringResource(R.string.med_clear_query)
-            OutlinedTextField(value = query, onValueChange = { query = it.take(MedicineUi.MAX_QUERY + 20) },
-                modifier = Modifier.contentWidth().testTag("medicine-query")
-                    .then(if (errorText != null) Modifier.semantics { error(errorText) } else Modifier),
-                label = { Text(tr("Название или вещество")) },
-                placeholder = { Text(stringResource(R.string.med_query_hint)) },
-                leadingIcon = { DariqGlyph(Glyph.Search) },
-                trailingIcon = if (query.isNotEmpty()) {
-                    { IconButton(onClick = { query = ""; touched = false }, Modifier.semantics { contentDescription = clear }) {
-                        DariqGlyph(Glyph.Close, size = 18.dp) } }
-                } else null,
-                isError = errorText != null,
-                supportingText = { Text(errorText ?: "${query.trim().length} / ${MedicineUi.MAX_QUERY}") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submit() }))
-        }
-        item {
-            DariqActionButton(tr("Найти в OpenFDA"), ::submit, Modifier.contentWidth(),
-                enabled = problem == null && !state.loading, loading = state.loading, glyph = Glyph.Search)
-        }
-        item { NoticeBanner(tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста."),
-            Modifier.contentWidth(), Glyph.Info, StateTone.Neutral) }
-        item {
-            AnimatedContent(ui, contentKey = { it::class }, transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "search state") { shown ->
-                Box(Modifier.contentWidth()) { SearchStatus(shown, retry = { onSearch(state.query) }) }
+            val hero = DariqTheme.colors
+            Column(Modifier.contentWidth().heroBackground().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.search_hero_title), Modifier.semantics { heading() }, color = hero.onHero,
+                    style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.search_hero_text), color = hero.onHeroMuted, style = MaterialTheme.typography.bodyMedium)
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
+                    OutlinedTextField(value = query, onValueChange = { query = it.take(MedicineUi.MAX_QUERY + 20) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).testTag("medicine-query")
+                            .then(if (errorText != null) Modifier.semantics { error(errorText) } else Modifier),
+                        label = { Text(tr("Название или вещество")) },
+                        leadingIcon = { DariqGlyph(Glyph.Search) },
+                        trailingIcon = if (query.isNotEmpty()) {
+                            { IconButton(onClick = { query = ""; touched = false }, Modifier.semantics { contentDescription = clear }) {
+                                DariqGlyph(Glyph.Close, size = 18.dp) } }
+                        } else null,
+                        isError = errorText != null,
+                        supportingText = { Text(errorText ?: "${query.trim().length} / ${MedicineUi.MAX_QUERY}") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { submit() }))
+                }
             }
         }
-        val list = when (ui) {
-            is SearchUi.Results -> ui.medicines
-            is SearchUi.Failed -> ui.cached
-            else -> emptyList()
+        item {
+            SingleChoiceSegmentedButtonRow(Modifier.contentWidth().height(IntrinsicSize.Min)) {
+                listOf(false to R.string.source_openfda, true to R.string.source_kz).forEachIndexed { index, (kz, label) ->
+                    SegmentedButton(kazakhstan == kz, onClick = { kazakhstan = kz }, shape = SegmentedButtonDefaults.itemShape(index, 2),
+                        modifier = Modifier.fillMaxHeight().testTag(if (kz) "source-kz" else "source-openfda")) {
+                        Text(stringResource(label))
+                    }
+                }
+            }
         }
-        if (list.isNotEmpty()) item {
-            SectionHeader(if (ui is SearchUi.Failed) stringResource(R.string.med_cached_count, list.size)
-                else stringResource(R.string.med_results_count, list.size), Modifier.contentWidth())
+        if (kazakhstan) item { KazakhstanNotice(Modifier.contentWidth()) }
+        else {
+            item {
+                DariqActionButton(tr("Найти в OpenFDA"), ::submit, Modifier.contentWidth(),
+                    enabled = problem == null && !state.loading, loading = state.loading, glyph = Glyph.Search)
+            }
+            if (list.size > 1) item(key = "filters") {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(Modifier.contentWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterMenu(stringResource(R.string.filter_maker), MedicineUi.options(list) { it.manufacturer }, maker) { maker = it }
+                    FilterMenu(stringResource(R.string.filter_substance), MedicineUi.options(list) { it.generic }, substance) { substance = it }
+                    FilterMenu(stringResource(R.string.filter_route), MedicineUi.options(list) { it.route }, route) { route = it }
+                }
+            }
+            item { NoticeBanner(tr("Источник: OpenFDA, США. Данные справочные и могут отличаться от инструкций в Казахстане. Следуйте назначению специалиста."),
+                Modifier.contentWidth(), Glyph.Info, StateTone.Info) }
+            item {
+                AnimatedContent(ui, contentKey = { it::class }, transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "search state") { status ->
+                    Box(Modifier.contentWidth()) { SearchStatus(status, retry = { onSearch(state.query) }) }
+                }
+            }
+            if (list.isNotEmpty()) item {
+                SectionHeader(when {
+                    shown.size != list.size -> stringResource(R.string.filter_count, shown.size, list.size)
+                    ui is SearchUi.Failed -> stringResource(R.string.med_cached_count, list.size)
+                    else -> stringResource(R.string.med_results_count, list.size)
+                }, Modifier.contentWidth())
+            }
+            if (list.isNotEmpty() && shown.isEmpty()) item {
+                EmptyState(stringResource(R.string.filter_none), null, Modifier.contentWidth(), Glyph.Search,
+                    stringResource(R.string.filter_reset)) { maker = null; substance = null; route = null }
+            }
+            items(shown, key = { it.id }) { medicine ->
+                MedicineCard(medicine, onOpen, Modifier.contentWidth().animateItem(), saved = medicine.id in savedIds,
+                    onToggleSaved = onToggleSaved?.let { toggle -> { value -> toggle(medicine, value) } })
+            }
         }
-        items(list, key = { it.id }) { medicine ->
-            MedicineCard(medicine, onOpen, Modifier.contentWidth().animateItem(), saved = medicine.id in savedIds)
+    }
+}
+
+@Composable
+private fun FilterMenu(title: String, options: List<String>, selected: String?, pick: (String?) -> Unit) {
+    if (options.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(selected != null, onClick = { open = true },
+            label = { Text(selected?.let { "$title: $it" } ?: title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 240.dp)) })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.filter_all)) }, onClick = { pick(null); open = false })
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(option, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    onClick = { pick(option); open = false })
+            }
         }
+    }
+}
+
+@Composable
+private fun KazakhstanNotice(modifier: Modifier) {
+    val links = LocalUriHandler.current
+    Surface(modifier.testTag("kz-notice"), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        StateBlock(Glyph.Lock, stringResource(R.string.kz_title), stringResource(R.string.kz_text), Modifier.padding(8.dp),
+            StateTone.Info, stringResource(R.string.kz_open), { runCatching { links.openUri(NddaCatalog.officialUrl) } })
     }
 }
 
@@ -104,7 +177,7 @@ private fun SearchStatus(ui: SearchUi, retry: () -> Unit) {
     when (ui) {
         SearchUi.Idle -> EmptyState(stringResource(R.string.med_idle_title), stringResource(R.string.med_idle_message),
             glyph = Glyph.Pill)
-        SearchUi.Loading -> LoadingState(Modifier.testTag("search-loading"))
+        SearchUi.Loading -> SkeletonList(Modifier.testTag("search-loading"))
         SearchUi.Empty -> EmptyState(tr("Ничего не найдено"), stringResource(R.string.med_empty_message), glyph = Glyph.Search)
         is SearchUi.Failed -> {
             val (title, message) = when (ui.reason) {

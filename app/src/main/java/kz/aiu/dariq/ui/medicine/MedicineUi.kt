@@ -44,6 +44,18 @@ object MedicineUi {
         else -> null
     }
 
+    /** Distinct non-blank values of one field across [medicines], for a filter menu. */
+    fun options(medicines: List<Medicine>, field: (Medicine) -> String): List<String> =
+        medicines.map(field).filter(String::isNotBlank).distinctBy { it.lowercase(Locale.ROOT) }.sortedBy { it.lowercase(Locale.ROOT) }
+
+    /** Keeps results that match every chosen filter; a null filter matches anything. */
+    fun refine(medicines: List<Medicine>, manufacturer: String?, substance: String?, route: String?): List<Medicine> =
+        medicines.filter { m ->
+            (manufacturer == null || m.manufacturer.equals(manufacturer, ignoreCase = true)) &&
+                (substance == null || m.generic.equals(substance, ignoreCase = true)) &&
+                (route == null || m.route.equals(route, ignoreCase = true))
+        }
+
     /** First non-empty line, trimmed to a preview length for cards. */
     fun preview(text: String, max: Int = 90): String {
         val line = text.lineSequence().map(String::trim).firstOrNull { it.isNotEmpty() }.orEmpty()

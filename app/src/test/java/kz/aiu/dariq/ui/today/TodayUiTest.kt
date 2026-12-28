@@ -1,8 +1,10 @@
 package kz.aiu.dariq.ui.today
 
 import kz.aiu.dariq.HistoryItem
+import kz.aiu.dariq.data.Medicine
 import kz.aiu.dariq.domain.DoseEntry
 import kz.aiu.dariq.domain.DoseState
+import kz.aiu.dariq.ui.medicine.MedicineUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -45,5 +47,16 @@ class TodayUiTest {
         assertEquals(2L to 15L, TodayUi.remaining(at("2026-12-28T14:15"), at("2026-12-28T12:00")))
         assertEquals(0L to 1L, TodayUi.remaining(at("2026-12-28T12:00:30"), at("2026-12-28T12:00")))
         assertEquals(0L to 0L, TodayUi.remaining(at("2026-12-28T11:00"), at("2026-12-28T12:00")))
+    }
+
+    @Test fun resultFiltersCombineAndIgnoreCase() {
+        fun medicine(id: String, maker: String, generic: String, route: String) =
+            Medicine(id, id, generic, maker, "", "", "", "", route = route)
+        val all = listOf(medicine("1", "Alpha", "x", "ORAL"), medicine("2", "alpha", "y", "TOPICAL"), medicine("3", "Beta", "x", ""))
+        assertEquals(listOf("Alpha", "Beta"), MedicineUi.options(all) { it.manufacturer })
+        assertEquals(listOf("ORAL", "TOPICAL"), MedicineUi.options(all) { it.route })
+        assertEquals(listOf("1", "2"), MedicineUi.refine(all, "ALPHA", null, null).map { it.id })
+        assertEquals(listOf("1"), MedicineUi.refine(all, "Alpha", "x", "oral").map { it.id })
+        assertEquals(3, MedicineUi.refine(all, null, null, null).size)
     }
 }
