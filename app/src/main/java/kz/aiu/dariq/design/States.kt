@@ -1,9 +1,18 @@
 package kz.aiu.dariq.design
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import kz.aiu.dariq.ui.theme.DariqTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,12 +36,15 @@ import kz.aiu.dariq.R
 enum class StateTone { Neutral, Info, Warning, Error }
 
 @Composable
-private fun toneColors(tone: StateTone): Pair<Color, Color> = with(MaterialTheme.colorScheme) {
+private fun toneColors(tone: StateTone): Pair<Color, Color> {
+    val extended = DariqTheme.colors
+    return with(MaterialTheme.colorScheme) {
     when (tone) {
         StateTone.Neutral -> secondaryContainer to onSecondaryContainer
-        StateTone.Info -> primaryContainer to onPrimaryContainer
+        StateTone.Info -> extended.infoContainer to extended.onInfoContainer
         StateTone.Warning -> tertiaryContainer to onTertiaryContainer
         StateTone.Error -> errorContainer to onErrorContainer
+    }
     }
 }
 
@@ -47,7 +59,13 @@ fun StateBlock(
     secondaryLabel: String? = null, onSecondary: (() -> Unit)? = null, announce: Boolean = false,
 ) {
     val (well, onWell) = toneColors(tone)
-    Column(modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 8.dp)
+    // The block settles into place once; with system animations off it is simply there.
+    val motion = motionEnabled()
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    val progress by animateFloatAsState(if (shown || !motion) 1f else 0f, tween(300, easing = FastOutSlowInEasing), label = "state block")
+    Column(modifier.fillMaxWidth().graphicsLayer { alpha = progress; scaleX = .94f + .06f * progress; scaleY = .94f + .06f * progress }
+        .padding(vertical = 20.dp, horizontal = 8.dp)
         .then(if (announce) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(56.dp).background(well, CircleShape), contentAlignment = Alignment.Center) {
@@ -100,7 +118,7 @@ fun LoadingState(modifier: Modifier = Modifier, label: String = stringResource(R
 fun NoticeBanner(text: String, modifier: Modifier = Modifier, glyph: Glyph = Glyph.Info, tone: StateTone = StateTone.Info,
     actionLabel: String? = null, onAction: (() -> Unit)? = null) {
     val (container, content) = toneColors(tone)
-    Surface(modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, shape = RoundedCornerShape(16.dp),
+    Surface(modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, shape = MaterialTheme.shapes.medium,
         color = container, contentColor = content) {
         Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

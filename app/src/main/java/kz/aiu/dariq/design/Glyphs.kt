@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
  * the text next to them or the parent's content description carries the meaning.
  */
 enum class Glyph { Check, Close, Clock, Alert, Cloud, CloudOff, Refresh, Search, Pill, Calendar, Plus, Trash,
-    Edit, Bookmark, BookmarkFilled, Info, Back, ChevronRight, ChevronLeft, Sort, Bell, Conflict, Lock }
+    Edit, Bookmark, BookmarkFilled, Info, Back, ChevronRight, ChevronLeft, Sort, Bell, Conflict, Lock,
+    Heart, HeartFilled, Home, User, Sun, News }
 
 @Composable
 fun DariqGlyph(glyph: Glyph, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current, size: Dp = 20.dp) {
@@ -115,6 +116,29 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
         Glyph.Lock -> {
             drawRoundRect(color, Offset(5f, 10.5f), Size(14f, 10f), CornerRadius(2.5f), style = stroke)
             path { moveTo(8f, 10.5f); lineTo(8f, 7.5f); cubicTo(8f, 2.5f, 16f, 2.5f, 16f, 7.5f); lineTo(16f, 10.5f) }
+        }
+        Glyph.Heart, Glyph.HeartFilled -> {
+            val shape = Path().apply {
+                moveTo(12f, 20f); cubicTo(12f, 20f, 3.5f, 15f, 3.5f, 9.2f); cubicTo(3.5f, 6.5f, 5.6f, 4.8f, 8f, 4.8f)
+                cubicTo(9.8f, 4.8f, 11.2f, 5.9f, 12f, 7.3f); cubicTo(12.8f, 5.9f, 14.2f, 4.8f, 16f, 4.8f)
+                cubicTo(18.4f, 4.8f, 20.5f, 6.5f, 20.5f, 9.2f); cubicTo(20.5f, 15f, 12f, 20f, 12f, 20f); close()
+            }
+            if (glyph == Glyph.HeartFilled) drawPath(shape, color)
+            drawPath(shape, color, style = stroke)
+        }
+        Glyph.Home -> path { moveTo(4f, 11f); lineTo(12f, 4f); lineTo(20f, 11f); lineTo(20f, 20f); lineTo(14.5f, 20f); lineTo(14.5f, 14f); lineTo(9.5f, 14f); lineTo(9.5f, 20f); lineTo(4f, 20f); close() }
+        Glyph.User -> {
+            drawCircle(color, 4f, Offset(12f, 8f), style = stroke)
+            path { moveTo(4.5f, 20f); cubicTo(5.5f, 16f, 8.5f, 14f, 12f, 14f); cubicTo(15.5f, 14f, 18.5f, 16f, 19.5f, 20f) }
+        }
+        Glyph.Sun -> {
+            drawCircle(color, 4f, Offset(12f, 12f), style = stroke)
+            line(12f, 2.5f, 12f, 5f); line(12f, 19f, 12f, 21.5f); line(2.5f, 12f, 5f, 12f); line(19f, 12f, 21.5f, 12f)
+            line(5.3f, 5.3f, 7f, 7f); line(17f, 17f, 18.7f, 18.7f); line(18.7f, 5.3f, 17f, 7f); line(7f, 17f, 5.3f, 18.7f)
+        }
+        Glyph.News -> {
+            drawRoundRect(color, Offset(4f, 4f), Size(16f, 16f), CornerRadius(3f), style = stroke)
+            line(8f, 9f, 16f, 9f); line(8f, 13f, 16f, 13f); line(8f, 17f, 13f, 17f)
         }
     }
 }
