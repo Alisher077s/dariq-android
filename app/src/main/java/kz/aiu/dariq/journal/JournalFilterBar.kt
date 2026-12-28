@@ -1,5 +1,6 @@
 package kz.aiu.dariq.journal
 
+import kz.aiu.dariq.ui.theme.DariqTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -7,9 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,17 +22,18 @@ import kz.aiu.dariq.tr
 internal fun JournalFilterBar(filter: JournalFilter, sources: List<String>, change: (JournalFilter) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Все", "Казахстан", "Препараты", "Безопасность", "Здоровье", "Сохранённое").forEach { category ->
                 val colors = MaterialTheme.colorScheme
                 val accent = when (category) {
                     "Безопасность" -> colors.tertiary
-                    "Препараты" -> colors.primary
+                    "Препараты" -> DariqTheme.colors.info
                     else -> colors.secondary
                 }
                 val container = when (category) {
                     "Безопасность" -> colors.tertiaryContainer
-                    "Препараты" -> colors.primaryContainer
+                    "Препараты" -> DariqTheme.colors.infoContainer
                     else -> colors.secondaryContainer
                 }
                 val onContainer = when (category) {

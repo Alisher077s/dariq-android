@@ -1,5 +1,14 @@
 package kz.aiu.dariq.journal
 
+import kz.aiu.dariq.ui.theme.DariqTheme
+import kz.aiu.dariq.ui.rememberUiFormats
+import kz.aiu.dariq.design.contentWidth
+import kz.aiu.dariq.design.ScreenTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.R
 import kz.aiu.dariq.tr
-import kz.aiu.dariq.design.JournalHero
 import kz.aiu.dariq.design.DariqRefreshButton
 import kz.aiu.dariq.design.LoadingCard
 import kz.aiu.dariq.design.EmptyState
@@ -49,6 +57,9 @@ fun JournalContent(articles: List<Article>, sync: JournalSyncState, onRefresh: (
     val filter = JournalFilter(category, source, query, newest)
     val filtered = remember(articles, filter) { filterArticles(articles, filter) }
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0].language
+    val tip = remember(language) { SafetyTips.today(context, language) }
     val nearEnd by remember {
         derivedStateOf { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= limit - 2 }
     }
@@ -57,7 +68,7 @@ fun JournalContent(articles: List<Article>, sync: JournalSyncState, onRefresh: (
     }
     LazyColumn(state = listState, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { JournalHero() }
+        item { ScreenTitle(tr("Медицинский журнал"), Modifier.contentWidth(), stringResource(R.string.journal_subtitle)) }
         item {
             JournalFilterBar(filter, articles.map { it.source }.distinct().sorted()) {
                 category = it.category
@@ -102,10 +113,40 @@ fun JournalContent(articles: List<Article>, sync: JournalSyncState, onRefresh: (
                 }
             }
         }
-        items(filtered.take(limit), key = { it.link }) { article ->
-            val featured = article.link == filtered.firstOrNull()?.link && category != "Сохранённое"
+        val visible = filtered.take(limit)
+        visible.firstOrNull()?.let { lead ->
+            item(key = lead.link) {
+                Box(Modifier.animateItem()) {
+                    ArticleCard(lead, category != "Сохранённое", sync.updatedAt, { selected = lead.link }, { onBookmark(lead) })
+                }
+            }
+        }
+        if (tip != null && category == "Все" && query.isBlank()) item(key = "tip") { TipCard(tip) }
+        items(visible.drop(1), key = { it.link }) { article ->
             Box(Modifier.animateItem()) {
-                ArticleCard(article, featured, sync.updatedAt, { selected = article.link }, { onBookmark(article) })
+                ArticleCard(article, false, sync.updatedAt, { selected = article.link }, { onBookmark(article) })
+            }
+        }
+    }
+}
+
+/** The quoted tip with its source and both dates; the English original stays visible. */
+@Composable
+private fun TipCard(tip: SafetyTip) {
+    val links = LocalUriHandler.current
+    val formats = rememberUiFormats()
+    Surface(Modifier.fillMaxWidth().testTag("safety-tip"), shape = MaterialTheme.shapes.large,
+        color = DariqTheme.colors.infoContainer, contentColor = DariqTheme.colors.onInfoContainer) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.tip_title), style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics { heading() })
+            Text(tip.translation ?: tip.original, style = MaterialTheme.typography.titleMedium)
+            if (tip.translation != null) Text("${stringResource(R.string.tip_translation)}: “${tip.original}”",
+                style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.tip_source, tip.source, formats.date(tip.currentAsOf), formats.date(tip.checkedOn)),
+                style = MaterialTheme.typography.labelSmall)
+            TextButton(onClick = { runCatching { links.openUri(tip.url) } }, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.tip_open), color = DariqTheme.colors.info)
             }
         }
     }
