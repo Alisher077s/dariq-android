@@ -109,6 +109,10 @@ Find medicine information. Keep your schedule in view.</em></p>
 
 `Kotlin` · `Jetpack Compose` · `Room` · `Retrofit` · `WorkManager` · `Go net/http` · `PostgreSQL`
 
+## 📄 Жобалық есеп / Отчёт / Project report
+
+[Қазақша есепті Word форматында жүктеу](reports/DariQ_Group2_Report_KK.docx) · [PDF нұсқасы](reports/DariQ_Group2_Report_KK.pdf). Есепте архитектура, экрандар, тест нәтижелері, GitHub үлесі және шектеулер берілген. / В отчёте описаны архитектура, экраны, проверки, вклад участников и ограничения. / The report covers architecture, screens, verification, contributor history, and limitations.
+
 ## 🧭 Қалай жұмыс істейді / Как устроено / How it works
 
 ```mermaid
