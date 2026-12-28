@@ -1,5 +1,6 @@
 package kz.aiu.dariq.ui.history
 
+import kz.aiu.dariq.ui.theme.DariqTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -31,12 +32,13 @@ data class DoseLook(val glyph: Glyph, val label: String, val container: Color, v
 @Composable
 fun doseLook(state: DoseState): DoseLook {
     val c = MaterialTheme.colorScheme
+    val info = DariqTheme.colors
     return when (state) {
         DoseState.TAKEN -> DoseLook(Glyph.Check, stringResource(R.string.hist_state_taken), c.secondaryContainer, c.onSecondaryContainer)
         DoseState.SKIPPED -> DoseLook(Glyph.Close, stringResource(R.string.hist_state_skipped), c.tertiaryContainer, c.onTertiaryContainer)
         DoseState.MISSED -> DoseLook(Glyph.Alert, stringResource(R.string.hist_state_missed), c.errorContainer, c.onErrorContainer)
-        DoseState.UPCOMING -> DoseLook(Glyph.Calendar, stringResource(R.string.hist_state_upcoming), c.primaryContainer, c.onPrimaryContainer)
-        DoseState.DUE -> DoseLook(Glyph.Bell, stringResource(R.string.hist_state_due), c.primaryContainer, c.onPrimaryContainer)
+        DoseState.UPCOMING -> DoseLook(Glyph.Calendar, stringResource(R.string.hist_state_upcoming), info.infoContainer, info.onInfoContainer)
+        DoseState.DUE -> DoseLook(Glyph.Bell, stringResource(R.string.hist_state_due), info.infoContainer, info.onInfoContainer)
         DoseState.UNMARKED -> DoseLook(Glyph.Info, stringResource(R.string.hist_state_unmarked), c.surfaceVariant, c.onSurfaceVariant)
     }
 }
@@ -61,7 +63,7 @@ fun DoseHistoryCard(item: HistoryItem, formats: UiFormats, onMark: (HistoryItem,
     val look = doseLook(item.entry.state)
     val name = item.medicineName.ifEmpty { stringResource(R.string.hist_unknown_medicine) }
     val time = formats.time(item.entry.scheduledAt)
-    Surface(modifier.fillMaxWidth().testTag("history-card"), shape = RoundedCornerShape(18.dp),
+    Surface(modifier.fillMaxWidth().testTag("history-card"), shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.Top,

@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,7 +38,7 @@ import java.time.format.TextStyle
  */
 @Composable
 fun WeeklyStatsCard(summary: PeriodSummary?, offset: Int, formats: UiFormats, onWeek: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier.fillMaxWidth().testTag("weekly-stats"), shape = RoundedCornerShape(22.dp),
+    Card(modifier.fillMaxWidth().testTag("weekly-stats"), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

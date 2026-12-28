@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -115,7 +114,7 @@ private fun StatusFilters(current: HistoryFilter, onPick: (HistoryFilter) -> Uni
 @Composable
 private fun DaySummaryCard(history: List<HistoryItem>, day: LocalDate, formats: kz.aiu.dariq.ui.UiFormats) {
     val summary = remember(history, day) { HistoryUi.daySummary(history, day, formats.zone) }
-    Surface(Modifier.contentWidth().testTag("day-summary"), shape = RoundedCornerShape(18.dp),
+    Surface(Modifier.contentWidth().testTag("day-summary"), shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.hist_day_summary, formats.weekdayDate(day)), Modifier.semantics { heading() },
