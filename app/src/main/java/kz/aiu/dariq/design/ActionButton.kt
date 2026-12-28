@@ -1,5 +1,7 @@
 package kz.aiu.dariq.design
 
+import androidx.compose.ui.graphics.Brush
+import kz.aiu.dariq.ui.theme.DariqTheme
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,7 +13,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,8 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kz.aiu.dariq.tr
 
-private val ButtonShape = RoundedCornerShape(18.dp)
-
 /**
  * Primary action (the design system's PrimaryActionButton): brand gradient, pressed scale,
  * disabled and loading states. While [loading] it ignores taps, so a second press cannot
@@ -47,9 +46,9 @@ fun DariqActionButton(label: String, onClick: () -> Unit, modifier: Modifier = M
     val scale by animateFloatAsState(if (pressed && motion) .97f else 1f, label = "button press")
     val busyText = loadingLabel ?: tr("Загрузка…")
     val active = enabled || loading
-    val fill = if (active) Modifier.background(BrandGradient)
+    val fill = if (active) Modifier.background(Brush.linearGradient(listOf(DariqTheme.colors.actionStart, DariqTheme.colors.actionEnd)))
         else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(ButtonShape).then(fill)
+    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(MaterialTheme.shapes.medium).then(fill)
         .clickable(interactionSource = interactions, indication = androidx.compose.foundation.LocalIndication.current,
             enabled = enabled && !loading, role = Role.Button, onClick = onClick)
         .semantics { if (loading) stateDescription = busyText }
@@ -78,7 +77,7 @@ fun PrimaryActionButton(label: String, onClick: () -> Unit, modifier: Modifier =
 fun SecondaryActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, glyph: Glyph? = null, destructive: Boolean = false) {
     val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled, shape = ButtonShape,
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled, shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, if (enabled) color.copy(alpha = .6f) else MaterialTheme.colorScheme.outline.copy(alpha = .4f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {

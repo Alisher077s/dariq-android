@@ -1,10 +1,10 @@
 package kz.aiu.dariq.journal
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -31,7 +31,7 @@ fun JournalArt(category: String, modifier: Modifier = Modifier, animated: Boolea
         "Препараты" -> DariqColors.Sky
         else -> DariqColors.Ocean
     }
-    Canvas(modifier.clip(RoundedCornerShape(16.dp)).clearAndSetSemantics { }) {
+    Canvas(modifier.clip(MaterialTheme.shapes.medium).clearAndSetSemantics { }) {
         val drift = sin((phase?.value ?: 0f) * (2 * PI).toFloat())
         withTransform({ scale(size.width / 400f, size.height / 180f, Offset.Zero) }) {
             drawRect(base, size = Size(400f, 180f))

@@ -1,7 +1,7 @@
 package kz.aiu.dariq.journal
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +22,6 @@ internal fun JournalCover(article: Article, updatedAt: Long, modifier: Modifier,
     if (loaded != null) {
         // Decorative: the title is always shown next to the cover, so TalkBack does not repeat it.
         Image(loaded.asImageBitmap(), contentDescription = null,
-            modifier = modifier.clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+            modifier = modifier.clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
     } else JournalArt(article.category, modifier, animated)
 }
