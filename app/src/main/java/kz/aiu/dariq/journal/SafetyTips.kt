@@ -4,13 +4,12 @@ import android.content.Context
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** A quoted tip with where it came from. Only tips verified against the source page are bundled. */
+/** A short, localized DariQ summary tied to the official source that supports it. */
 data class SafetyTip(
-    val original: String,
-    val translation: String?,
+    val category: String,
+    val text: String,
     val source: String,
     val url: String,
-    val currentAsOf: LocalDate,
     val checkedOn: LocalDate,
 )
 
@@ -20,8 +19,10 @@ object SafetyTips {
         val array = root.getJSONArray("tips")
         return (0 until array.length()).map { index ->
             val tip = array.getJSONObject(index)
-            SafetyTip(tip.getString("en"), tip.optString(language).takeIf { language != "en" && it.isNotBlank() },
-                root.getString("source"), root.getString("url"), LocalDate.parse(root.getString("currentAsOf")),
+            val localized = tip.optString(language).takeIf { it.isNotBlank() } ?: tip.getString("en")
+            val category = tip.optString("category_$language").takeIf { it.isNotBlank() } ?: tip.getString("category_en")
+            val source = tip.optString("source_$language").takeIf { it.isNotBlank() } ?: tip.getString("source_en")
+            SafetyTip(category, localized, source, tip.getString("url"),
                 LocalDate.parse(root.getString("checkedOn")))
         }
     }

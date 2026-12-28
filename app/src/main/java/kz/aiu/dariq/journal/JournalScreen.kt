@@ -31,6 +31,7 @@ import kz.aiu.dariq.design.ErrorState
 import kz.aiu.dariq.design.Glyph
 import kz.aiu.dariq.design.NoticeBanner
 import kz.aiu.dariq.design.StateTone
+import kz.aiu.dariq.design.heroBackground
 
 @Composable
 fun JournalScreen(vm: JournalViewModel) {
@@ -130,24 +131,27 @@ fun JournalContent(articles: List<Article>, sync: JournalSyncState, onRefresh: (
     }
 }
 
-/** The quoted tip with its source and both dates; the English original stays visible. */
+/** A localized daily habit card with a direct link to the official source. */
 @Composable
 private fun TipCard(tip: SafetyTip) {
     val links = LocalUriHandler.current
     val formats = rememberUiFormats()
-    Surface(Modifier.fillMaxWidth().testTag("safety-tip"), shape = MaterialTheme.shapes.large,
-        color = DariqTheme.colors.infoContainer, contentColor = DariqTheme.colors.onInfoContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.tip_title), style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.semantics { heading() })
-            Text(tip.translation ?: tip.original, style = MaterialTheme.typography.titleMedium)
-            if (tip.translation != null) Text("${stringResource(R.string.tip_translation)}: “${tip.original}”",
-                style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.tip_source, tip.source, formats.date(tip.currentAsOf), formats.date(tip.checkedOn)),
-                style = MaterialTheme.typography.labelSmall)
-            TextButton(onClick = { runCatching { links.openUri(tip.url) } }, contentPadding = PaddingValues(0.dp)) {
-                Text(stringResource(R.string.tip_open), color = DariqTheme.colors.info)
-            }
+    val colors = DariqTheme.colors
+    Column(Modifier.fillMaxWidth().heroBackground().testTag("safety-tip").padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.tip_title), style = MaterialTheme.typography.labelLarge,
+            color = colors.onHeroMuted, modifier = Modifier.semantics { heading() })
+        Surface(color = colors.onHero.copy(alpha = .14f), shape = MaterialTheme.shapes.small) {
+            Text(tip.category, Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                style = MaterialTheme.typography.labelMedium, color = colors.onHero)
+        }
+        Text(tip.text, style = MaterialTheme.typography.titleMedium, color = colors.onHero)
+        Text(stringResource(R.string.tip_source, tip.source, formats.date(tip.checkedOn)),
+            style = MaterialTheme.typography.labelSmall, color = colors.onHeroMuted)
+        Text(stringResource(R.string.tip_general_note), style = MaterialTheme.typography.bodySmall,
+            color = colors.onHeroMuted)
+        TextButton(onClick = { runCatching { links.openUri(tip.url) } }, contentPadding = PaddingValues(0.dp)) {
+            Text(stringResource(R.string.tip_open), color = colors.onHero)
         }
     }
 }

@@ -97,11 +97,14 @@ Schedule tab → sync card:
 
 Turn off keeps both copies; "Turn off and delete cloud data" asks for confirmation first.
 
-## 8. Profile and admin (Alisher's screen, UI states only)
+## 8. Profile and admin
 
 Sign in / register with inline email and password hints → overview (next intake, 7-day bars) →
-edit profile (consent for IIN and medical data) → admin list (loading, empty, load more) → edit a
-user → confirmation that the change is written to the audit log.
+edit profile (consent for IIN and medical data) → administrator-only user list (loading, empty,
+load more) → inspect or edit permitted profile fields, or block/unblock a non-admin account →
+read the append-only activity log. The API enforces role checks and writes the administrative
+actions to PostgreSQL; see [backend audit](BACKEND_AUDIT.md). Admin account creation is a
+separate one-shot command described in [backend setup](../backend/README.md).
 
 ## 9. Settings
 

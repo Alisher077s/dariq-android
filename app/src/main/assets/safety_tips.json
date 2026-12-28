@@ -1,21 +1,173 @@
 {
-  "source": "U.S. Food and Drug Administration",
-  "title": "Disposal of Unused Medicines: What You Should Know",
-  "url": "https://www.fda.gov/drugs/safe-disposal-medicines/disposal-unused-medicines-what-you-should-know",
-  "currentAsOf": "2024-10-31",
   "checkedOn": "2026-12-28",
   "tips": [
-    {"en": "Safely dispose of unused or expired medicines before they can do harm.",
-     "ru": "Безопасно утилизируйте неиспользованные и просроченные лекарства, пока они не причинили вреда.",
-     "kk": "Пайдаланылмаған не мерзімі өткен дәрілерді зиян келтірмей тұрып қауіпсіз жойыңыз."},
-    {"en": "The best way to dispose of most types of unused or expired medicines (both prescription and over-the-counter) is to immediately use a take-back option.",
-     "ru": "Большинство неиспользованных и просроченных лекарств лучше всего сразу сдать в пункт приёма (так называемый take-back).",
-     "kk": "Пайдаланылмаған не мерзімі өткен дәрілердің көбін бірден қабылдау пунктіне (take-back) өткізген дұрыс."},
-    {"en": "Remember, don’t flush any medicine unless it is on the Flush List.",
-     "ru": "Не смывайте лекарство в канализацию, если его нет в специальном списке FDA (Flush List).",
-     "kk": "FDA тізімінде (Flush List) болмаса, дәріні кәрізге ағызбаңыз."},
-    {"en": "Scratch out personal information from the prescription label on the empty packaging.",
-     "ru": "Перед тем как выбросить пустую упаковку, зачеркните личные данные на рецептурной этикетке.",
-     "kk": "Бос қаптаманы тастамас бұрын рецепт жапсырмасындағы жеке деректерді өшіріп тастаңыз."}
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/kfmz/press/news/details/1314572?lang=ru",
+      "ru": "Принимайте назначенные препараты по схеме специалиста; не меняйте лечение самостоятельно.",
+      "kk": "Тағайындалған дәрілерді маман белгілеген кесте бойынша қабылдаңыз; емді өз бетіңізше өзгертпеңіз.",
+      "en": "Take prescribed medicines as directed by your clinician; do not change treatment on your own."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/kfmz/press/news/details/1314572?lang=ru",
+      "ru": "Не начинайте рецептурные антибиотики без назначения: бесконтрольный приём может навредить и снижать их эффективность.",
+      "kk": "Рецептпен берілетін антибиотиктерді дәрігер тағайындамайынша бастамаңыз: бақылаусыз қабылдау зиян келтіріп, олардың тиімділігін төмендетуі мүмкін.",
+      "en": "Do not start prescription antibiotics without a clinician's advice; unsupervised use can cause harm and reduce their effectiveness."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "MedlinePlus", "source_kk": "MedlinePlus", "source_en": "MedlinePlus",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000952.htm",
+      "ru": "Держите актуальный список лекарств, витаминов и добавок, которые вы принимаете, и покажите его врачу.",
+      "kk": "Қабылдайтын дәрілердің, дәрумендер мен қоспалардың жаңартылған тізімін жүргізіп, оны дәрігерге көрсетіңіз.",
+      "en": "Keep an up-to-date list of your medicines, vitamins and supplements, and share it with your clinician."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/dsm/press/news/details/1297344?lang=ru",
+      "ru": "Перед покупкой проверьте название, дозировку, форму, целостность упаковки и срок годности.",
+      "kk": "Сатып аларда атауын, дозасын, дәрілік түрін, қаптамасының бүтіндігін және жарамдылық мерзімін тексеріңіз.",
+      "en": "Before buying, check the medicine name, strength, form, package integrity and expiry date."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/kfmz/press/news/details/1307041?lang=ru",
+      "ru": "Проверяйте состав комбинированных средств от простуды: одинаковое действующее вещество может повторяться в разных препаратах.",
+      "kk": "Суық тиюге арналған біріктірілген дәрілердің құрамын тексеріңіз: бірдей әсер етуші зат әртүрлі препаратта қайталануы мүмкін.",
+      "en": "Check the ingredients in combination cold medicines; the same active ingredient may appear in more than one product."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/kfmz/press/news/details/1307041?lang=ru",
+      "ru": "Если сомневаетесь, можно ли сочетать препараты или добавки, спросите врача или фармацевта.",
+      "kk": "Дәрілерді немесе қоспаларды бірге қабылдауға болатынына күмәндансаңыз, дәрігерден не фармацевтен сұраңыз.",
+      "en": "If you are unsure whether medicines or supplements can be combined, ask a clinician or pharmacist."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/dsm/press/news/details/1297344?lang=ru",
+      "ru": "Покупайте лекарства в аптеках, имеющих право на их продажу; остерегайтесь неизвестных сайтов и объявлений.",
+      "kk": "Дәрілерді сатуға құқығы бар дәріханалардан алыңыз; белгісіз сайттар мен хабарландырулардан сақ болыңыз.",
+      "en": "Buy medicines from authorized pharmacies and be cautious with unfamiliar websites and listings."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/kfmz/press/news/details/1307041?lang=ru",
+      "ru": "Сравнивайте стоимость одного и того же препарата в разных аптеках; цена зависит от формы, дозировки и продавца.",
+      "kk": "Бір препараттың бағасын әртүрлі дәріханада салыстырыңыз; баға дәрілік түріне, дозасына және сатушыға байланысты.",
+      "en": "Compare the same medicine across pharmacies; prices can vary by form, strength and seller."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "MedlinePlus", "source_kk": "MedlinePlus", "source_en": "MedlinePlus",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000952.htm",
+      "ru": "Используйте напоминания, чтобы следовать уже назначенному расписанию приёма.",
+      "kk": "Маман белгілеген қабылдау кестесін ұстану үшін еске салғыштарды пайдаланыңыз.",
+      "en": "Use reminders to help follow the medicine schedule that was prescribed for you."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "MedlinePlus", "source_kk": "MedlinePlus", "source_en": "MedlinePlus",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000952.htm",
+      "ru": "Храните лекарства безопасно, в оригинальной упаковке и вне доступа детей.",
+      "kk": "Дәрілерді бастапқы қаптамасында, қауіпсіз жерде және балалардың қолы жетпейтін жерде сақтаңыз.",
+      "en": "Store medicines safely in their original packaging and out of children's reach."
+    },
+    {
+      "category_ru": "Лекарственная безопасность", "category_kk": "Дәрі қауіпсіздігі", "category_en": "Medicine safety",
+      "source_ru": "FDA", "source_kk": "FDA", "source_en": "FDA",
+      "url": "https://www.fda.gov/drugs/safe-disposal-medicines/disposal-unused-medicines-what-you-should-know",
+      "ru": "Уточните безопасный способ сдачи ненужных или просроченных лекарств; не смывайте их в канализацию без указания официального списка.",
+      "kk": "Қажет емес не мерзімі өткен дәрілерді қауіпсіз тапсыру жолын анықтаңыз; ресми тізімде болмаса, кәрізге ағызбаңыз.",
+      "en": "Check how to safely dispose of unused or expired medicines; do not flush them unless an official list says to."
+    },
+    {
+      "category_ru": "Профилактика", "category_kk": "Алдын алу", "category_en": "Prevention",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/dsm/press/news/details/1305675",
+      "ru": "Мойте руки после общественных мест и перед едой; это помогает уменьшить распространение инфекции.",
+      "kk": "Қоғамдық орындардан кейін және тамақтанар алдында қолыңызды жуыңыз; бұл инфекцияның таралуын азайтуға көмектеседі.",
+      "en": "Wash your hands after public places and before eating to help reduce the spread of infection."
+    },
+    {
+      "category_ru": "Профилактика", "category_kk": "Алдын алу", "category_en": "Prevention",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/dsm/press/news/details/1305675",
+      "ru": "Регулярно проветривайте помещение, особенно в сезон респираторных инфекций.",
+      "kk": "Әсіресе тыныс жолы инфекциялары маусымында бөлмені үнемі желдетіңіз.",
+      "en": "Ventilate indoor spaces regularly, especially during respiratory infection season."
+    },
+    {
+      "category_ru": "Движение", "category_kk": "Қозғалыс", "category_en": "Movement",
+      "source_ru": "ВОЗ", "source_kk": "ДДСҰ", "source_en": "WHO",
+      "url": "https://www.who.int/europe/news-room/fact-sheets/item/physical-activity/",
+      "ru": "Добавляйте посильное движение в день: прогулки, дорога пешком и бытовые дела тоже считаются активностью.",
+      "kk": "Күнделікті қозғалысты біртіндеп арттырыңыз: серуендеу, жаяу жүру және үй шаруасы да белсенділікке жатады.",
+      "en": "Add movement you can manage: walks, active travel and household tasks all count as activity."
+    },
+    {
+      "category_ru": "Движение", "category_kk": "Қозғалыс", "category_en": "Movement",
+      "source_ru": "ВОЗ", "source_kk": "ДДСҰ", "source_en": "WHO",
+      "url": "https://www.who.int/europe/news-room/fact-sheets/item/physical-activity/",
+      "ru": "Если пока не получается двигаться много, начните с небольшого посильного шага: любая активность лучше её отсутствия.",
+      "kk": "Көп қозғалу әзірге қиын болса, шағын әрі қолжетімді қадамнан бастаңыз: кез келген белсенділік қимылсыз отырғаннан жақсы.",
+      "en": "If doing a lot is not manageable yet, start small: some activity is better than none."
+    },
+    {
+      "category_ru": "Питание", "category_kk": "Тамақтану", "category_en": "Nutrition",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/departament-kkbtu-almaty/press/news/details/1317139?lang=ru",
+      "ru": "Старайтесь включать овощи и фрукты в разнообразный рацион.",
+      "kk": "Әртүрлі тамақтану рационына көкөністер мен жемістерді қосуға тырысыңыз.",
+      "en": "Try to include vegetables and fruit in a varied eating pattern."
+    },
+    {
+      "category_ru": "Питание", "category_kk": "Тамақтану", "category_en": "Nutrition",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/departament-kkbtu-almaty/press/news/details/1317139?lang=ru",
+      "ru": "Обращайте внимание на соль и добавленный сахар в продуктах; сокращать их можно постепенно.",
+      "kk": "Өнімдердегі тұз бен қосылған қантқа назар аударыңыз; оларды біртіндеп азайтуға болады.",
+      "en": "Notice the salt and added sugar in foods; you can reduce them gradually."
+    },
+    {
+      "category_ru": "Сон и отдых", "category_kk": "Ұйқы және демалыс", "category_en": "Sleep and rest",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/dsm/press/news/details/1305675",
+      "ru": "Старайтесь соблюдать регулярный режим сна и отдыха.",
+      "kk": "Ұйқы мен демалыстың тұрақты тәртібін сақтауға тырысыңыз.",
+      "en": "Try to keep a regular routine for sleep and rest."
+    },
+    {
+      "category_ru": "Профилактика", "category_kk": "Алдын алу", "category_en": "Prevention",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/dsm/press/news/details/1305675",
+      "ru": "При симптомах респираторной инфекции по возможности ограничьте близкие контакты и соблюдайте гигиену рук.",
+      "kk": "Тыныс жолы инфекциясының белгілері болса, мүмкіндігінше жақын қатынасты шектеп, қол гигиенасын сақтаңыз.",
+      "en": "If you have respiratory infection symptoms, limit close contact when possible and keep up hand hygiene."
+    },
+    {
+      "category_ru": "Профилактика", "category_kk": "Алдын алу", "category_en": "Prevention",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/departament-kkbtu-almaty/press/news/details/1317139?lang=ru",
+      "ru": "Обсудите с медицинским специалистом, какие профилактические осмотры подходят вам.",
+      "kk": "Өзіңізге қандай профилактикалық тексерулер қажет екенін медицина маманымен талқылаңыз.",
+      "en": "Ask a health professional which preventive check-ups are appropriate for you."
+    },
+    {
+      "category_ru": "Профилактика", "category_kk": "Алдын алу", "category_en": "Prevention",
+      "source_ru": "Минздрав РК", "source_kk": "ҚР Денсаулық сақтау министрлігі", "source_en": "Kazakhstan Ministry of Health",
+      "url": "https://www.gov.kz/org/kfmz/press/news/details/1307041?lang=ru",
+      "ru": "При выраженных или необычных симптомах обратитесь за медицинской помощью, а не подбирайте рецептурное лечение сами.",
+      "kk": "Айқын немесе әдеттен тыс белгілер болса, рецепттік емді өзіңіз таңдамаңыз, медициналық көмекке жүгініңіз.",
+      "en": "For severe or unusual symptoms, seek medical care instead of choosing prescription treatment yourself."
+    }
   ]
 }

@@ -126,6 +126,10 @@ class ScreenshotTour {
         compose.onNodeWithText("Тестовый материал 1").performClick()
         save("02_journal_reader")
         shot("03_search_results") { SearchScreen(SearchState("тест", meds), {}, {}, setOf("test-1")) }
+        show { SearchScreen(SearchState("тест", meds), {}, {}, emptySet()) }
+        compose.onNodeWithTag("source-kz").performClick()
+        compose.onNodeWithTag("kz-market-demo").performScrollTo()
+        save("17_kz_market_demo")
         shot("04_search_offline") {
             SearchScreen(SearchState("тест", meds.take(1), message = "Нет связи с OpenFDA. Показаны доступные данные из кэша."), {}, {}, emptySet())
         }

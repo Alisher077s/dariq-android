@@ -2,11 +2,13 @@
 
 1. Open the repository root in Android Studio and allow Gradle to sync. Select the Project view to see the `backend` and `docs` folders alongside the Android module. Install the Android SDK version requested by the project.
 2. Select the `app` configuration and an emulator. Run the app to view the journal, profile and settings.
-3. For profile registration and the admin panel, start PostgreSQL and the Go API using the **Run Go API** configuration described below, or follow [backend setup](../backend/README.md).
+3. For profile registration and the admin panel, start PostgreSQL and the Go API using the **Run Go API** configuration described below, or follow [backend setup](../backend/README.md). Public registration always creates a regular user; create the administrator once with the documented `go run ./cmd/create-admin` command, then sign in and open **Profile → Administrator panel**.
 4. The debug app connects to `http://10.0.2.2:8080`, which maps to the host from the standard Android emulator. For a physical device, set a reachable URL in the local Gradle properties, for example `DARIQ_DEBUG_API_BASE_URL=http://192.168.1.10:8080/`. The server must listen on a reachable interface. Keep cleartext limited to trusted development networks.
 5. Release builds require an HTTPS URL supplied with `-PDARIQ_API_BASE_URL=https://your-host`. Without it, profile requests are disabled.
 
 The journal has a local cache. Account profiles require a working API connection. Local schedules and dose history are stored on the device and are not synchronized with PostgreSQL. Use synthetic information for demonstrations.
+
+For the Kazakhstan medicine tab, choose **Search → Kazakhstan**. The debug build shows a sample pharmacy card to demonstrate the layout; all shop names, prices and package art there are fictional. Use the **Compare offers on i-teka** link to open the live public search and choose a city. The live page owns its prices and availability; confirm stock directly with the pharmacy. Release builds do not include the fictional sample card.
 
 ## Run Go API from Android Studio
 

@@ -77,6 +77,8 @@ class RedesignUiTest {
         compose.onNodeWithTag("source-kz").performClick()
         compose.onNodeWithTag("kz-notice").assertExists()
         compose.onNodeWithText(medicine().name).assertDoesNotExist()
+        compose.onNodeWithTag("kz-market-demo").assertExists()
+        compose.onNodeWithText(str(R.string.kz_demo_disclaimer)).assertExists()
     }
 
     @Test fun onlyOrdinaryAccountsOfferBlocking() {
@@ -100,12 +102,15 @@ class RedesignUiTest {
         val json = context.assets.open("safety_tips.json").bufferedReader().use { it.readText() }
         listOf("ru", "kk", "en").forEach { language ->
             val tips = SafetyTips.parse(json, language)
-            assertEquals(4, tips.size)
+            assertEquals(21, tips.size)
             tips.forEach {
-                assertTrue(it.url.startsWith("https://www.fda.gov/"))
-                assertTrue(it.original.isNotBlank() && it.checkedOn >= it.currentAsOf)
-                assertEquals(language != "en", it.translation != null)
+                assertTrue(it.url.startsWith("https://"))
+                assertTrue(it.text.isNotBlank() && it.category.isNotBlank() && it.source.isNotBlank())
+                assertEquals(LocalDate.parse("2026-12-28"), it.checkedOn)
             }
+            assertTrue(tips.any { it.url.contains("gov.kz") })
+            assertEquals(tips[1], SafetyTips.ofDay(tips, LocalDate.of(2026, 1, 1)))
+            assertEquals(tips[2], SafetyTips.ofDay(tips, LocalDate.of(2026, 1, 2)))
         }
     }
 }

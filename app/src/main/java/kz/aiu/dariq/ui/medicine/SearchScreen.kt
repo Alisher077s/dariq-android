@@ -4,6 +4,7 @@ import kz.aiu.dariq.ui.theme.DariqTheme
 import kz.aiu.dariq.data.catalog.NddaCatalog
 import kz.aiu.dariq.KazakhstanCatalogFailure
 import kz.aiu.dariq.KazakhstanCatalogState
+import kz.aiu.dariq.BuildConfig
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.LocalUriHandler
@@ -12,6 +13,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -115,6 +118,9 @@ fun SearchScreen(state: SearchState, onSearch: (String) -> Unit, onOpen: (Medici
         }
         if (kazakhstan) {
             item { KazakhstanNotice(activeCatalog, Modifier.contentWidth()) }
+            if (BuildConfig.DEBUG) item(key = "kz-market-demo") {
+                PharmacyDemoCard(Modifier.contentWidth().animateItem())
+            }
             item {
                 DariqActionButton(stringResource(R.string.kz_search), ::submit,
                     Modifier.contentWidth(), enabled = problem == null && !activeCatalog.loading,
@@ -202,8 +208,72 @@ private fun KazakhstanNotice(state: KazakhstanCatalogState, modifier: Modifier) 
             null -> if (state.searched && state.results.isNotEmpty()) R.string.kz_results_text else R.string.kz_text
         }
         val body = stringResource(message) + if (state.results.isNotEmpty()) " " + stringResource(R.string.kz_cached_hint) else ""
-        StateBlock(Glyph.Info, stringResource(title), body, Modifier.padding(8.dp), StateTone.Info,
-            stringResource(R.string.kz_open), { runCatching { links.openUri(NddaCatalog.officialUrl) } })
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)) {
+            StateBlock(Glyph.Info, stringResource(title), body, Modifier.fillMaxWidth(), StateTone.Info,
+                stringResource(R.string.kz_open), { runCatching { links.openUri(NddaCatalog.officialUrl) } })
+            Text(stringResource(R.string.kz_market_note), Modifier.padding(horizontal = 12.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { runCatching { links.openUri("https://i-teka.kz/") } },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.kz_market_link))
+            }
+        }
+    }
+}
+
+/** A debug-only sample that demonstrates the future offer layout without inventing real listings. */
+@Composable
+private fun PharmacyDemoCard(modifier: Modifier = Modifier) {
+    val links = LocalUriHandler.current
+    val colors = DariqTheme.colors
+    Surface(modifier.testTag("kz-market-demo"), shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.kz_demo_title), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f))
+                Surface(color = colors.infoContainer, shape = MaterialTheme.shapes.small) {
+                    Text(stringResource(R.string.kz_demo_badge), Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelMedium, color = colors.onInfoContainer)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.width(82.dp).height(104.dp).background(
+                    Brush.linearGradient(listOf(colors.heroStart, colors.heroMiddle)), MaterialTheme.shapes.medium)
+                    .padding(8.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) {
+                    DariqGlyph(Glyph.Pill, tint = colors.onHero, size = 30.dp)
+                    Text("DariQ", color = colors.onHero, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.kz_demo_art), color = colors.onHeroMuted,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.kz_demo_product), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.kz_demo_product_note), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            HorizontalDivider()
+            DemoOfferRow(stringResource(R.string.kz_demo_pharmacy_a), stringResource(R.string.kz_demo_price_a))
+            DemoOfferRow(stringResource(R.string.kz_demo_pharmacy_b), stringResource(R.string.kz_demo_price_b))
+            DemoOfferRow(stringResource(R.string.kz_demo_pharmacy_c), stringResource(R.string.kz_demo_price_c))
+            Text(stringResource(R.string.kz_demo_disclaimer), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { runCatching { links.openUri("https://i-teka.kz/") } },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.End)) {
+                Text(stringResource(R.string.kz_market_link))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DemoOfferRow(name: String, price: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(price, style = MaterialTheme.typography.titleSmall, color = DariqTheme.colors.info)
     }
 }
 

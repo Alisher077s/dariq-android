@@ -38,7 +38,9 @@
 ### Негізгі мүмкіндіктер
 
 - OpenFDA арқылы дәріні іздеу, өндіруші, әсер етуші зат және енгізу жолы бойынша сүзу; дереккөз бен күні көрсетіледі.
-- Қазақстанның мемлекеттік дәрілер тізілімін Go API арқылы іздеу; data.egov.kz кілті тек серверде сақталады, дәріхана бағасы көрсетілмейді.
+- Қазақстанның мемлекеттік дәрілер тізілімін Go API арқылы іздеу; дәріхана ұсыныстары i-teka-да бөлек ашылады, баға мен бар-жоғын дәріханадан нақтылау қажет.
+- Debug нұсқасында қаптамасы салынған және бағалары ойдан шығарылған, «ДЕМО» деп белгіленген оқу макеті бар. Ол мемлекеттік тізілім нәтижелеріне қосылмайды және release нұсқасында көрсетілмейді.
+- Күн сайын қазақша, орысша және ағылшынша 21 кеңес кезекпен көрсетіледі; әрқайсысында ресми дереккөзге сілтеме бар.
 - Қонақ таңдаулыларды телефонда сақтайды; кіргеннен кейін олар аккаунтқа өтеді.
 - «Бүгін» экраны: келесі қабылдау, күндік кесте және нақты белгілер.
 - Әкімші аккаунтты бұғаттай алады және әрекеттер журналын көреді.
@@ -62,7 +64,9 @@ Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және
 ### Возможности
 
 - Поиск через OpenFDA с фильтрами по производителю, веществу и пути введения; у данных указаны источник и дата.
-- Поиск в государственном реестре лекарств Казахстана через Go API; ключ data.egov.kz хранится только на сервере, аптечные цены не показываются.
+- Поиск в государственном реестре Казахстана через Go API; аптечные предложения открываются отдельно через i-teka, а цены и наличие нужно уточнять в выбранной аптеке.
+- В debug-сборке есть явно помеченный учебный макет карточки аптеки с нарисованной упаковкой и вымышленными ценами. Он не попадает в результаты государственного реестра и не показывается в release-сборке.
+- Совет дня меняется ежедневно: 21 краткий совет на казахском, русском и английском с прямой ссылкой на официальный источник.
 - Гость сохраняет избранное на телефоне; после входа оно переходит в аккаунт.
 - Экран «Сегодня»: следующий приём, расписание дня и фактические отметки.
 - Администратор может блокировать аккаунты и смотреть журнал действий.
@@ -76,7 +80,7 @@ Android жағында Kotlin, Compose, Room, Retrofit, Coroutines/Flow және
 
 Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и WorkManager. Go API и PostgreSQL обслуживают аккаунты и профили. Для поиска в государственном реестре Казахстана Go-серверу нужен `DARIQ_EGOV_API_KEY`; его нельзя добавлять в APK или репозиторий. Расписания и история по умолчанию остаются на устройстве; владелец аккаунта может отдельно дать согласие и включить синхронизацию с Go API. Android может задерживать фоновые задачи. OpenFDA содержит американские данные и не заменяет официальный каталог Казахстана.
 
-[Запуск](#setup) · [Android Studio](docs/android-studio.md) · [Backend](backend/README.md) · [План команды](docs/team-plan/README.md)
+[Запуск](#setup) · [Android Studio](docs/android-studio.md) · [Показ проекта](docs/TEACHER_DEMO_RU.md) · [Backend](backend/README.md) · [План команды](docs/team-plan/README.md)
 
 <a name="en"></a>
 ## 🇬🇧 English
@@ -86,7 +90,9 @@ Android использует Kotlin, Compose, Room, Retrofit, Coroutines/Flow и
 ### Features
 
 - Search OpenFDA, filter by manufacturer, substance and route; every result shows its source and date.
-- Search Kazakhstan's state medicine register through the Go API; the data.egov.kz key stays on the server and pharmacy prices are not shown.
+- Search Kazakhstan's state medicine register through the Go API; pharmacy offers open separately on i-teka, where users should confirm price and availability with the pharmacy.
+- The debug build has a clearly marked demo card with drawn package art and fictional prices. It never appears among state-register results or in the release experience.
+- One of 21 short daily tips rotates in Kazakh, Russian and English, with a direct official source link.
 - Guests keep favorites on the phone; signing in moves them to the account.
 - "Today" home: next intake, the day plan and what was actually marked.
 - Administrators can block accounts and read the activity log.
