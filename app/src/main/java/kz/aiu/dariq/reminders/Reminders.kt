@@ -103,7 +103,8 @@ object Reminders {
         val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(text.resources.configuration.locales[0])
             .format(at.atZone(ZoneId.systemDefault()))
         val open = PendingIntent.getActivity(context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_FROM_REMINDER, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         fun action(action: String) = PendingIntent.getBroadcast(context, 0,
             Intent(context, DoseActionReceiver::class.java).setAction(action)

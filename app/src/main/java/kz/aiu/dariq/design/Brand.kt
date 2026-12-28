@@ -15,13 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -32,9 +27,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kz.aiu.dariq.R
 import kz.aiu.dariq.ui.theme.DariqColors
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 val BrandGradient: Brush get() = Brush.linearGradient(listOf(DariqColors.Blue, DariqColors.Ocean))
 
@@ -54,55 +46,36 @@ fun DariqBrand(modifier: Modifier = Modifier) {
     }
 }
 
-/** Decorative illustration shared by the journal and launch screen. */
+/**
+ * Brief, skippable branding after the system launch window, 600 ms in all. The app below is already
+ * composed, so nothing waits for it. It is not shown when a reminder opened the app.
+ */
 @Composable
-fun MedicalIllustration(modifier: Modifier = Modifier) {
-    val phaseState = ambientPhase()
-    Canvas(modifier) {
-        val phase = phaseState.value * (2 * PI).toFloat()
-        withTransform({ scale(size.width / 120f, size.height / 120f, Offset.Zero) }) {
-            val center = Offset(60f, 60f)
-            drawCircle(Color.White.copy(alpha = .09f), 48f, center)
-            drawCircle(Color.White.copy(alpha = .15f), 37f, center, style = Stroke(1f))
-            rotate(-25f + 5f * sin(phase), center) {
-                drawOval(Color.White.copy(alpha = .4f), Offset(7f, 43f), Size(106f, 34f), style = Stroke(1.3f))
-                drawCircle(DariqColors.Mint, 3.2f, Offset(60f + 52f * cos(phase), 60f + 16f * sin(phase)))
-            }
-            rotate(35f + 4f * sin(phase), center) {
-                drawRoundRect(Color(0x550B233C), Offset(46f, 35f), Size(30f, 57f),
-                    androidx.compose.ui.geometry.CornerRadius(15f))
-                drawRoundRect(Color(0xFFEAF5FF), Offset(43f, 31f), Size(30f, 57f),
-                    androidx.compose.ui.geometry.CornerRadius(15f))
-                drawRoundRect(DariqColors.Mint, Offset(43f, 31f), Size(30f, 30f),
-                    androidx.compose.ui.geometry.CornerRadius(15f))
-                drawRect(DariqColors.Mint, Offset(43f, 46f), Size(30f, 15f))
-                drawLine(Color.White.copy(alpha = .8f), Offset(50f, 40f), Offset(50f, 50f), 2f)
-            }
-            drawCircle(DariqColors.Coral, 3f, Offset(94f, 24f + 3f * sin(phase)))
-            drawCircle(DariqColors.Sky, 2f, Offset(23f, 88f))
+fun DariqLaunchOverlay(onFinished: () -> Unit) {
+    val enabled = motionEnabled()
+    val appear = remember { Animatable(0f) }
+    val leave = remember { Animatable(1f) }
+    val finish by rememberUpdatedState(onFinished)
+    LaunchedEffect(enabled) {
+        if (enabled) {
+            appear.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+            delay(120)
+            leave.animateTo(0f, tween(180))
+        }
+        finish()
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = leave.value }.background(LaunchBackground)
+        .pointerInput(Unit) { detectTapGestures { finish() } }
+        .semantics { contentDescription = "DariQ" }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(360.dp).graphicsLayer { alpha = appear.value; scaleX = .5f + .5f * appear.value; scaleY = scaleX }) {
+            drawCircle(Brush.radialGradient(0f to Color(0x992DD4BF), .4f to Color(0x554338CA), 1f to Color.Transparent))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.graphicsLayer { alpha = appear.value }) {
+            DariqMark(Modifier.size(100.dp).graphicsLayer { scaleX = .9f + .1f * appear.value; scaleY = scaleX })
+            Text("DariQ", color = Color.White, style = MaterialTheme.typography.headlineLarge)
         }
     }
 }
 
-/** Brief, skippable branding after the system launch window. */
-@Composable
-fun DariqLaunchOverlay(onFinished: () -> Unit) {
-    val enabled = motionEnabled()
-    val scale = remember { Animatable(.82f) }
-    val finish by rememberUpdatedState(onFinished)
-    LaunchedEffect(enabled) {
-        if (enabled) {
-            scale.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
-            delay(100)
-        }
-        finish()
-    }
-    Box(Modifier.fillMaxSize().background(BrandGradient)
-        .pointerInput(Unit) { detectTapGestures { finish() } }
-        .semantics { contentDescription = "DariQ" }, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            DariqMark(Modifier.size(100.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value })
-            Text("DariQ", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        }
-    }
-}
+private val LaunchBackground = Color(0xFF062A26)
