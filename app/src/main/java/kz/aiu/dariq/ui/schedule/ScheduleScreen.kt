@@ -1,5 +1,6 @@
 package kz.aiu.dariq.ui.schedule
 
+import kz.aiu.dariq.ui.theme.DariqTheme
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -115,25 +116,25 @@ fun ScheduleScreen(
 
 @Composable
 private fun NextDoseCard(next: NextDose?, formats: UiFormats, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(22.dp)).background(BrandGradient).padding(20.dp)
+    Column(modifier.heroBackground().padding(20.dp)
         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.sched_next), color = Color(0xFFE4F2FF), style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.sched_next), color = DariqTheme.colors.onHeroMuted, style = MaterialTheme.typography.labelLarge)
         AnimatedContent(next, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "next dose") { dose ->
             if (dose == null) Column {
-                Text(stringResource(R.string.sched_next_none), color = Color.White, style = MaterialTheme.typography.titleLarge,
+                Text(stringResource(R.string.sched_next_none), color = DariqTheme.colors.onHero, style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.sched_next_none_help), color = Color(0xFFE4F2FF), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.sched_next_none_help), color = DariqTheme.colors.onHeroMuted, style = MaterialTheme.typography.bodyMedium)
             } else Column {
                 val at = dose.occurrence.at
                 val date = at.atZone(formats.zone).toLocalDate()
-                Text(formats.time(at), color = Color.White, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                Text(formats.time(at), color = DariqTheme.colors.onHero, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                 Text(if (date == LocalDate.now(formats.zone)) stringResource(R.string.sched_today) else formats.weekdayDate(date),
-                    color = Color(0xFFE4F2FF), style = MaterialTheme.typography.bodyMedium)
+                    color = DariqTheme.colors.onHeroMuted, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(6.dp))
-                Text(dose.medicineName, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                Text(dose.medicineName, color = DariqTheme.colors.onHero, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (dose.dosage.isNotBlank()) Text(dose.dosage, color = Color(0xFFE4F2FF), style = MaterialTheme.typography.bodyMedium)
+                if (dose.dosage.isNotBlank()) Text(dose.dosage, color = DariqTheme.colors.onHeroMuted, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -180,7 +181,7 @@ private fun DayStrip(today: LocalDate, selected: LocalDate, formats: UiFormats, 
             val isSelected = date == selected
             val label = stringResource(R.string.sched_pick_day, formats.weekdayDate(date))
             val colors = MaterialTheme.colorScheme
-            Surface(onClick = { pick(date) }, shape = RoundedCornerShape(16.dp),
+            Surface(onClick = { pick(date) }, shape = MaterialTheme.shapes.medium,
                 color = if (isSelected) colors.primary else colors.surface,
                 contentColor = if (isSelected) colors.onPrimary else colors.onSurface,
                 tonalElevation = if (isSelected) 0.dp else 1.dp,
@@ -200,7 +201,7 @@ private fun DayStrip(today: LocalDate, selected: LocalDate, formats: UiFormats, 
 
 @Composable
 private fun PlannedDoseRow(dose: PlannedDose, formats: UiFormats, modifier: Modifier, onOpen: () -> Unit) {
-    Surface(onClick = onOpen, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+    Surface(onClick = onOpen, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(formats.time(dose.at), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
@@ -223,7 +224,7 @@ fun ScheduleCard(row: ScheduleRow, today: LocalDate, formats: UiFormats, onToggl
     val lifecycle = ScheduleUi.lifecycle(row, today)
     val dim = !s.enabled
     val colors = MaterialTheme.colorScheme
-    Card(modifier.fillMaxWidth().testTag("schedule-card"), shape = RoundedCornerShape(20.dp),
+    Card(modifier.fillMaxWidth().testTag("schedule-card"), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = if (dim) colors.surfaceContainerLow else colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = if (dim) 0.dp else 1.dp)) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -263,7 +264,7 @@ private fun LifecycleLabel(lifecycle: ScheduleLifecycle, s: Schedule, formats: U
     val (glyph, text, tint) = when (lifecycle) {
         ScheduleLifecycle.ACTIVE -> Triple(Glyph.Bell, stringResource(R.string.sched_state_active), colors.secondary)
         ScheduleLifecycle.DISABLED -> Triple(Glyph.Close, stringResource(R.string.sched_state_disabled), colors.onSurfaceVariant)
-        ScheduleLifecycle.NOT_STARTED -> Triple(Glyph.Calendar, stringResource(R.string.sched_state_not_started, formats.date(s.startDate)), colors.primary)
+        ScheduleLifecycle.NOT_STARTED -> Triple(Glyph.Calendar, stringResource(R.string.sched_state_not_started, formats.date(s.startDate)), DariqTheme.colors.info)
         ScheduleLifecycle.FINISHED -> Triple(Glyph.Check, stringResource(R.string.sched_state_finished, formats.date(s.endDate.orEmpty())), colors.onSurfaceVariant)
     }
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

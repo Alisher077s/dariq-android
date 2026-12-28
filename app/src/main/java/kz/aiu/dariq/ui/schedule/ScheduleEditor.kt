@@ -9,7 +9,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -148,7 +147,7 @@ private fun EditorTopBar(title: String, saving: Boolean, onClose: () -> Unit, on
 private fun MedicineHeader(medicine: Medicine) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
             DariqGlyph(Glyph.Pill, Modifier.padding(10.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer, size = 22.dp)
         }
         Column(Modifier.weight(1f)) {
@@ -264,7 +263,7 @@ private fun PeriodField(form: ScheduleForm, problem: FormProblem?, format: DateT
 
 @Composable
 private fun DateButton(label: String, value: String, onClick: () -> Unit, error: Boolean = false) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(14.dp),
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium,
         border = androidx.compose.foundation.BorderStroke(1.dp,
             if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { role = Role.Button }) {
